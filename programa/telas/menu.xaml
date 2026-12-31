@@ -1,0 +1,17 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Personalizar o menu" Width="760" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="TxTitulo" FontSize="22" FontWeight="SemiBold" Text="Personalizar o menu"/>
+    <TextBlock Foreground="#B4BEC7" TextWrapping="Wrap" LineHeight="21" x:Name="TxSub" Margin="0,6,0,16" Text="Marque o que você quer ver no menu. A mudança aparece na hora, e dá para voltar atrás quando quiser."/>
+    <TextBlock Foreground="#B4BEC7" TextWrapping="Wrap" LineHeight="21" x:Name="TxOrdem" Margin="0,-8,0,16" Text="Para mudar a ordem, passe o mouse sobre um item do menu e arraste pelos pontinhos, à esquerda. Pelo teclado, use Alt e as setas."/>
+    <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel x:Name="Coluna1" Margin="0,0,8,0"/><StackPanel x:Name="Coluna2" Grid.Column="1" Margin="8,0,0,0"/></Grid>
+    </ScrollViewer>
+    <DockPanel Margin="0,16,0,0">
+      <Button x:Name="BtRedefinir" DockPanel.Dock="Left" Content="Redefinir" ToolTip="Mostra todos os itens e volta à ordem inicial" Background="#2C343D" Foreground="#E8ECEF"/>
+      <Button DockPanel.Dock="Right" Content="Pronto" IsCancel="True"/>
+      <TextBlock x:Name="TxConta" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+    </DockPanel>
+  </StackPanel>
+</Window>

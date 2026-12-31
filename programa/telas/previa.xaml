@@ -1,0 +1,29 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Enviar relatório" Width="760" Height="760" MinWidth="560" MinHeight="560" WindowStartupLocation="CenterOwner"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <DockPanel Margin="28,22,28,20">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock FontSize="22" FontWeight="SemiBold" Text="Enviar relatório"/>
+      <TextBlock x:Name="TxExplica" Foreground="#B4BEC7" TextWrapping="Wrap" LineHeight="21" Margin="0,4,0,16"/>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="180"/></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock Foreground="#93A0AB" FontSize="13" Margin="0,0,0,6" Text="Placa-mãe"/><TextBox x:Name="Placa" IsReadOnly="True" Padding="10,8" Background="#1D232A" Foreground="#E8ECEF" BorderBrush="#2C343D" AutomationProperties.Name="Placa-mãe"/></StackPanel>
+        <StackPanel Grid.Column="2"><TextBlock Foreground="#93A0AB" FontSize="13" Margin="0,0,0,6" Text="Versão do programa"/><TextBox x:Name="VersaoDele" IsReadOnly="True" Padding="10,8" Background="#1D232A" Foreground="#E8ECEF" BorderBrush="#2C343D" AutomationProperties.Name="Versão do programa"/></StackPanel>
+      </Grid>
+      <TextBlock Foreground="#93A0AB" FontSize="13" Margin="0,14,0,6" Text="Relatório"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock x:Name="RotuloComentario" Foreground="#93A0AB" FontSize="13" Margin="0,14,0,6" Text="Comentário, se quiser: o que deu errado ou o que você achou"/>
+      <TextBox x:Name="Comentario" Height="62" MaxLength="600" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="10,8" Background="#1D232A" Foreground="#E8ECEF" BorderBrush="#74818D" CaretBrush="White" AutomationProperties.Name="Comentário"/>
+      <TextBlock x:Name="TxEstado" Foreground="#93A0AB" FontSize="13" TextWrapping="Wrap" LineHeight="19" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
+      <DockPanel Margin="0,12,0,0">
+        <Button DockPanel.Dock="Right" Content="Fechar" IsCancel="True" Background="#2C343D" Foreground="#E8ECEF"/>
+        <WrapPanel>
+          <Button x:Name="BtEnviar" Content="Enviar" Margin="0,0,8,0"/>
+          <Button x:Name="BtNavegador" Content="Abrir no navegador" ToolTip="Copia o relatório e abre o formulário. Lá, é só colar com Ctrl+V e enviar" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+          <Button x:Name="BtCopiar" Content="Copiar" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+        </WrapPanel>
+      </DockPanel>
+    </StackPanel>
+    <TextBox x:Name="TxResumo" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#1D232A" Foreground="#E8ECEF" BorderBrush="#2C343D" FontSize="13" Padding="10" AutomationProperties.Name="Relatório"/>
+  </DockPanel>
+</Window>

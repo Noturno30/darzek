@@ -1,0 +1,13 @@
+*.exe
+*.zip
+backups/
+logs/
+relatorios/
+versao_anterior/
+config.json
+palavras_privadas.txt
+__pycache__/
+*.rom
+*.cap
+*.bin
+!programa/chaves/*.bin

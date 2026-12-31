@@ -1,0 +1,15 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Darzek" Width="560" SizeToContent="Height" MaxHeight="640" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="Transparent" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="15">
+  <Border x:Name="Caixa" Background="#1D232A" BorderBrush="#46515C" BorderThickness="1" CornerRadius="12" Padding="26,22">
+    <DockPanel>
+      <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <Button x:Name="BtNao" Background="#2C343D" Foreground="#E8ECEF" MinWidth="96" Margin="0,0,10,0"/>
+        <Button x:Name="BtSim" MinWidth="96"/>
+      </WrapPanel>
+      <TextBlock x:Name="Icone" DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" FontSize="30" Margin="0,2,20,0" VerticalAlignment="Top"/>
+      <TextBlock x:Name="Titulo" DockPanel.Dock="Top" Visibility="Collapsed" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,8"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Texto" TextWrapping="Wrap" LineHeight="23"/></ScrollViewer>
+    </DockPanel>
+  </Border>
+</Window>

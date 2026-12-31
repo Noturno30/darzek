@@ -1,0 +1,1155 @@
+[
+ {
+  "versao": "0.68",
+  "data": "2026-12-31",
+  "titulo": "A telinha volta sozinha de novo",
+  "corrigido": [
+   "Ao abrir a 0.67, a telinha do water cooler deixava de voltar sozinha com o Windows. Agora ela volta, com o nome novo."
+  ],
+  "abre": [
+   "BtVisor"
+  ]
+ },
+ {
+  "versao": "0.67",
+  "data": "2026-12-31",
+  "titulo": "O programa agora se chama Darzek",
+  "resumo": "O BIOS 1-Click Tuner virou Darzek: nome, logo e cores novos, com tudo o que você já usava.",
+  "novo": [
+   "Preferências, backups, telinhas e atalhos continuam. Os atalhos já aparecem com o nome novo."
+  ],
+  "melhorado": [
+   "O ciano passa a ser a cor do programa. O verde continua a indicar o que está certo, e o amarelo, o que pede atenção."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.66",
+  "data": "2026-12-31",
+  "titulo": "Novidades não lidas em verde",
+  "resumo": "As versões que você ainda não leu aparecem em verde, e um ponto no menu avisa que há novidade.",
+  "melhorado": [
+   "Enviar relatório ganhou lugar fixo: no alto do menu e na tela principal.",
+   "Se as peças do PC mudarem, o programa pede um relatório novo ao fechar.",
+   "Na Área da empresa, cada item explica o que é ao ser clicado, e o relatório da placa aparece antes de ser salvo."
+  ],
+  "corrigido": [
+   "O botão Privacidade e licença abria uma pasta de arquivos. Agora, os textos aparecem dentro do programa."
+  ],
+  "abre": [
+   "BtEmpresa",
+   "BtRelatorio"
+  ]
+ },
+ {
+  "versao": "0.65",
+  "data": "2026-12-31",
+  "titulo": "Enviar o relatório ficou fácil",
+  "resumo": "A tela do relatório mostra tudo antes, aceita um comentário e envia com um clique para quem faz o programa.",
+  "melhorado": [
+   "Se o envio direto falhar, Abrir no navegador copia o relatório e abre o formulário já com a placa e a versão.",
+   "A Área da empresa mostra como trocar a chave de teste (PKfail), comum em placas sem marca."
+  ],
+  "abre": [
+   "BtRelatorio",
+   "BtEmpresa"
+  ]
+ },
+ {
+  "versao": "0.64",
+  "data": "2026-12-31",
+  "titulo": "Área da empresa",
+  "resumo": "Uma janela nova, para quem monta e conserta PC, mostra as chaves do Secure Boot da placa e o próximo passo.",
+  "novo": [
+   "Verificação das chaves uma a uma, com os certificados, a validade e o que o Windows já atualizou.",
+   "Relatório por placa, com uma etiqueta à sua escolha, para guardar ou entregar ao cliente."
+  ],
+  "abre": [
+   "BtEmpresa"
+  ]
+ },
+ {
+  "versao": "0.63",
+  "data": "2026-12-31",
+  "titulo": "Letra nova: Figtree",
+  "resumo": "O programa ganhou uma letra própria, mais limpa, em todas as telas. Ela vai junto com ele e não instala nada no Windows.",
+  "novo": [
+   "A tela principal mostra quais chaves do Secure Boot estão gravadas na placa. Placas sem marca costumam vir sem elas.",
+   "Com o TPM desligado, o programa diz se o processador já tem um e o que ligar na BIOS, ou se só um módulo resolve."
+  ],
+  "melhorado": [
+   "Em russo, chinês e japonês, continua a letra do Windows, porque a Figtree não tem esses caracteres."
+  ],
+  "abre": [
+   "organizar"
+  ]
+ },
+ {
+  "versao": "0.62",
+  "data": "2026-12-31",
+  "titulo": "Perfis e cartões em blocos",
+  "resumo": "Cada item virou um bloco: o sinal mostra se está certo, e um clique em qualquer ponto dele explica o item.",
+  "melhorado": [
+   "O envio do relatório pelo WhatsApp saiu. O texto continua disponível para copiar ou salvar."
+  ],
+  "abre": [
+   "organizar"
+  ]
+ },
+ {
+  "versao": "0.61",
+  "data": "2026-12-31",
+  "titulo": "Relatório pelo WhatsApp, e o programa junto com o Windows",
+  "resumo": "Melhorias pedidas no primeiro teste em outro PC, com uma placa da ASUS.",
+  "novo": [
+   "Enviar relatório: o resumo abre pronto no WhatsApp, e você escolhe para quem mandar.",
+   "Abrir junto com o Windows: um marcador em Ajustes, que vem desligado.",
+   "Na primeira abertura, você escolhe o que aparece no menu lateral: pelo menos 4 itens, ou a escolha pronta do programa."
+  ],
+  "melhorado": [
+   "A página oficial da BIOS abre direto em mais placas: ASUS das linhas TUF, PRIME, ROG e ProArt, e 22 modelos conferidos da Gigabyte.",
+   "Todo o programa usa a mesma letra. Na versão instalada, o ícone perto do relógio abre o programa sem o Windows perguntar de novo."
+  ],
+  "abre": [
+   "BtRelatorio"
+  ]
+ },
+ {
+  "versao": "0.60",
+  "data": "2026-12-31",
+  "titulo": "A tela apagada continua apagada",
+  "resumo": "Com a opção de voltar sozinha ligada, o programa lembra se a tela do visor estava apagada.",
+  "corrigido": [
+   "Quem usa Apagar a tela não a vê mais acender sozinha ao ligar o PC ou ao abrir o criador. Para acender, use Acender a tela, no criador ou no ícone perto do relógio."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.59",
+  "data": "2026-12-30",
+  "titulo": "A volta sozinha ficou fácil de ligar",
+  "resumo": "Na primeira vez que a telinha vai para o visor, o programa oferece a opção de voltar sozinha quando o Windows ligar.",
+  "melhorado": [
+   "O programa desliga o início automático do PCYES, se você confirmar, e liga de novo quando você desmarcar a opção.",
+   "O programa tenta acender o visor sozinho, sem precisar do programa da fabricante."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.58",
+  "data": "2026-12-29",
+  "titulo": "A telinha volta sozinha, e a foto do seu jeito",
+  "resumo": "O Criador de telinhas passa a abrir junto com o Windows, se você quiser, e a ajustar a foto do fundo.",
+  "novo": [
+   "Voltar sozinha quando o Windows ligar: a telinha aparece no visor sem abrir o programa. Vem desligado.",
+   "Ajuste da foto: arraste para escolher a parte que aparece e use a roda do mouse para aproximar ou afastar.",
+   "Seis efeitos novos: relógio de ponteiros, pontos dos segundos, ondas, neve, chuva e pétalas."
+  ],
+  "melhorado": [
+   "Com foto no fundo, as letras e os anéis ganham contorno escuro, e há nove cores mais vivas.",
+   "Foto grande abre sem travar a janela, e o limite de tamanho aparece ao lado do botão."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.57",
+  "data": "2026-12-29",
+  "titulo": "Ajuste fino do visor",
+  "resumo": "O Criador de telinhas passa a girar a imagem grau por grau e a apagar a luz do visor.",
+  "novo": [
+   "Ângulo: a imagem gira a volta completa, para compensar uma bomba montada torta.",
+   "Apagar a tela: desliga a luz do visor, e Acender a tela traz a telinha de volta."
+  ],
+  "melhorado": [
+   "O botão do visor passa a ser Pausar, em amarelo, e Continuar, em verde.",
+   "No Criador de telinhas, cada peça passa a ter uma lixeira ao lado do nome, para tirar com um clique.",
+   "Se tirar uma peça por engano, o botão Desfazer traz ela de volta."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.56",
+  "data": "2026-12-29",
+  "titulo": "Tamanho com o mouse",
+  "resumo": "No Criador de telinhas, cada peça passa a ter uma bolinha para mudar o tamanho direto na prévia.",
+  "melhorado": [
+   "A roda do mouse e as teclas + e - também mudam o tamanho da peça escolhida.",
+   "Os ajustes da peça ficam logo abaixo da lista, antes de Adicionar."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.55",
+  "data": "2026-12-29",
+  "titulo": "O nome certo no Gerenciador de Tarefas",
+  "resumo": "A versão de pasta passa a aparecer como Darzek, e não mais como Windows PowerShell.",
+  "melhorado": [
+   "A versão de pasta passa a aparecer como Darzek, e não mais como Windows PowerShell.",
+   "Logo após esta atualização, feche e abra o programa uma vez para o nome novo aparecer."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.54",
+  "data": "2026-12-29",
+  "titulo": "Tudo à vista no Criador de telinhas",
+  "resumo": "Temperatura, uso e velocidade passam a ter um botão próprio, sem precisar procurar.",
+  "melhorado": [
+   "As peças ficam em três grupos: números do PC, hora e texto, e efeitos.",
+   "Cada peça nova é colocada em um espaço livre, e as estrelas ficam mais afastadas dos textos."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.53",
+  "data": "2026-12-29",
+  "titulo": "Desfazer e refazer",
+  "resumo": "O Criador de telinhas passa a permitir desfazer e refazer cada alteração.",
+  "novo": [
+   "Dois botões ao lado do título, ou os atalhos Ctrl+Z e Ctrl+Y, percorrem as últimas 60 alterações."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.52",
+  "data": "2026-12-29",
+  "titulo": "Da novidade direto para a tela",
+  "resumo": "Cada versão, em Novidades, passa a ter um botão que abre o que ela trouxe.",
+  "novo": [
+   "O botão funciona mesmo que o item esteja escondido do menu, em Personalizar o menu."
+  ],
+  "abre": [
+   "telinhas",
+   "BtPersonalizar"
+  ],
+  "melhorado": [
+   "Criador de telinhas: ao arrastar, a peça se alinha às outras, com linhas de apoio e barras de posição para o ajuste fino."
+  ]
+ },
+ {
+  "versao": "0.51",
+  "data": "2026-12-29",
+  "titulo": "Temperatura do processador, sem driver",
+  "resumo": "O Monitor ao vivo e as telinhas passam a mostrar a temperatura do processador, informada pela própria placa-mãe.",
+  "novo": [
+   "Temperatura do processador no Monitor ao vivo e no criador de telinhas, como número ou anel.",
+   "Por enquanto, funciona na placa Gigabyte B550M AORUS ELITE, a única conferida. Nas outras, o programa informa que não há leitura."
+  ],
+  "corrigido": [
+   "A leitura do Monitor podia parar quando a janela era fechada e reaberta rapidamente."
+  ],
+  "abre": [
+   "BtMonitor",
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.50",
+  "data": "2026-12-29",
+  "titulo": "Crie a sua telinha",
+  "resumo": "O visor do water cooler ganha um criador próprio, com fundo, hora, números do PC e animações.",
+  "novo": [
+   "Criador de telinhas, em Visor do water cooler: adicione peças, arraste na prévia e ajuste cor, tamanho e velocidade.",
+   "O fundo pode ser uma cor, uma foto ou um GIF, e o programa informa se a animação ficará lisa no visor.",
+   "São cinco modelos prontos para começar, e as suas telinhas são salvas automaticamente.",
+   "Nesta primeira versão, o envio funciona no visor redondo de 2,1 polegadas do PCYes Vision, o único testado."
+  ],
+  "abre": [
+   "telinhas"
+  ]
+ },
+ {
+  "versao": "0.49",
+  "data": "2026-12-28",
+  "titulo": "Monitor ao vivo com cada núcleo",
+  "resumo": "O Monitor ao vivo foi redesenhado e apresenta o uso e a velocidade de cada núcleo do processador.",
+  "novo": [
+   "Cada núcleo tem o seu próprio quadro, com uma barra por thread. Nos processadores Intel híbridos, os núcleos de desempenho e de eficiência são identificados."
+  ],
+  "melhorado": [
+   "Os gráficos passaram a ter linhas de referência, e cada quadro informa o modelo da peça."
+  ],
+  "abre": [
+   "BtMonitor"
+  ]
+ },
+ {
+  "versao": "0.48",
+  "data": "2026-12-28",
+  "titulo": "Nenhum driver esquecido",
+  "resumo": "O programa avisa quando uma peça está sem driver e leva à ferramenta da própria fabricante.",
+  "novo": [
+   "Falta algum driver?, em Resolver um problema: apresenta as peças que o Windows aponta e orienta como resolver. O resultado também conta na nota do PC."
+  ],
+  "melhorado": [
+   "Atualizar programas abre o AMD Install Manager, o NVIDIA App ou o Intel Driver & Support Assistant, quando instalados no PC. Caso contrário, abre a página oficial.",
+   "O que é?, em Atualizar programas, passa a abrir o site do próprio programa, em vez de uma pesquisa no Google.",
+   "Personalizar o menu: a entrada na BIOS e o backup permanecem sempre no menu, assim como Ajustes, por serem essenciais."
+  ],
+  "abre": [
+   "driver",
+   "BtProgramas"
+  ]
+ },
+ {
+  "versao": "0.47",
+  "data": "2026-12-28",
+  "titulo": "Aviso de versão nova mais claro",
+  "resumo": "O aviso informa primeiro a versão instalada e, em seguida, a versão disponível.",
+  "melhorado": [
+   "O aviso informa primeiro a versão instalada e, em seguida, a versão disponível."
+  ],
+  "corrigido": [
+   "A atualização falhava, sem informar o motivo, quando outra versão era publicada com o aviso aberto."
+  ],
+  "abre": [
+   "BtAtualizar"
+  ]
+ },
+ {
+  "versao": "0.46",
+  "data": "2026-12-28",
+  "titulo": "Um clique e decola",
+  "resumo": "Ao instalar e atualizar, um foguete mostra o progresso de verdade.",
+  "novo": [
+   "O astronauta entra, os painéis acendem e a plataforma se afasta, conforme cada programa é concluído.",
+   "Com tudo concluído, o foguete decola e apresenta o que foi feito. Em caso de falha, permanece no solo e o aviso informa o motivo.",
+   "Com as animações desativadas no Windows, são exibidos somente os blocos de progresso."
+  ],
+  "abre": [
+   "BtProgramas",
+   "BtPacotes"
+  ]
+ },
+ {
+  "versao": "0.45",
+  "data": "2026-12-28",
+  "titulo": "Mais claro para escolher as peças",
+  "resumo": "Memória das placas de vídeo, tamanhos de placa-mãe explicados e atalhos para atualizar o PC todo.",
+  "novo": [
+   "Menu lateral: arraste os itens pelos pontos para definir a ordem de sua preferência, válida em todos os idiomas.",
+   "Atualizar programas passou a ter O que é?, que informa quem desenvolveu cada programa e qual é a sua finalidade."
+  ],
+  "melhorado": [
+   "As placas de vídeo mostram quantos GB têm, em Montar um PC e em Pensa em upgrade?",
+   "Montar um PC separa as placas-mãe por marca e explica o que é ATX, Micro-ATX, Mini-ITX e E-ATX.",
+   "Atualizar programas passou a ter botões para o Windows, a Microsoft Store e o driver da placa de vídeo."
+  ],
+  "corrigido": [
+   "Um programa podia ser exibido como atualizado sem que a versão tivesse mudado. Agora a lista confere a versão novamente.",
+   "Programas instalados somente para a sua conta, como o Deno, não eram atualizados."
+  ],
+  "abre": [
+   "BtMontar",
+   "BtPersonalizar",
+   "BtProgramas"
+  ]
+ },
+ {
+  "versao": "0.44",
+  "data": "2026-12-28",
+  "titulo": "A montagem ficou completa",
+  "resumo": "Montar um PC agora tem memória, SSD, gabinete, fonte e modelos de placa-mãe.",
+  "novo": [
+   "São 347 placas-mãe da ASUS. Ao escolher uma, veja quantos SSDs NVMe e discos SATA cabem nela.",
+   "Memória por tipo, tamanho e velocidade, com aviso quando passa do que a placa aceita.",
+   "Gabinete pelo tamanho da placa, e a fonte em verde, amarelo ou vermelho."
+  ],
+  "abre": [
+   "BtMontar"
+  ]
+ },
+ {
+  "versao": "0.43",
+  "data": "2026-12-28",
+  "titulo": "Monte um PC do zero",
+  "resumo": "Escolha as peças, veja se combinam e qual fonte elas pedem. Agora com Intel.",
+  "novo": [
+   "Montar um PC, em Ferramentas: processador, chipset, placa de vídeo, memória, cooler e fonte, com a lista para copiar.",
+   "O banco passou de 114 para 341 processadores, com a Intel da 6ª geração até o Core Ultra.",
+   "São 89 placas de vídeo da NVIDIA, da AMD e da Intel, com toda a linha Arc."
+  ],
+  "melhorado": [
+   "Pensa em upgrade? agora mostra os processadores que servem em placas Intel."
+  ],
+  "abre": [
+   "BtMontar",
+   "BtUpgrade"
+  ]
+ },
+ {
+  "versao": "0.42",
+  "data": "2026-12-28",
+  "titulo": "Processadores com cor na conta da fonte",
+  "resumo": "Em Pensa em upgrade?, veja na hora quais processadores a sua fonte aguenta.",
+  "melhorado": [
+   "Os processadores ficam verdes, amarelos ou vermelhos conforme a placa de vídeo e a fonte.",
+   "A conta soma pentes de memória a mais e o water cooler.",
+   "O programa agora reconhece 49 placas de vídeo mais antigas, para usar a sua na conta."
+  ],
+  "abre": [
+   "BtUpgrade"
+  ]
+ },
+ {
+  "versao": "0.41",
+  "data": "2026-12-28",
+  "titulo": "Pacotes para jogos e programas em dia",
+  "resumo": "Veja o que falta para os jogos abrirem e atualize os programas do PC em um lugar só.",
+  "novo": [
+   "Pacotes para jogos, em Ferramentas: Visual C++, DirectX antigo e .NET. Mostra o que falta e o que está desatualizado.",
+   "Instalar, atualizar, reparar ou reinstalar baixa direto da Microsoft, só depois de você confirmar.",
+   "Atualizar programas, em Ferramentas: lista os programas do PC com versão nova. Você marca quais quer."
+  ],
+  "melhorado": [
+   "Os Termos de Uso mudaram, porque agora o programa pode instalar e atualizar quando você pede."
+  ],
+  "abre": [
+   "BtPacotes",
+   "BtProgramas"
+  ]
+ },
+ {
+  "versao": "0.40",
+  "data": "2026-12-28",
+  "titulo": "Pronto para gravar e para jogar",
+  "resumo": "Esconda os seus dados ao gravar, e veja se o monitor está no máximo.",
+  "novo": [
+   "Modo gravação / live, em Ajustes: esconde pastas, nome de usuário, nome do PC e o IP.",
+   "Monitor: o programa avisa quando ele aceita mais Hz do que o Windows está usando, e mostra como trocar.",
+   "Rede, no nível Nerd e em Peças do PC: o IP fica escondido, com Mostrar e Copiar.",
+   "O IP volta a ser ocultado após 30 segundos e nunca é incluído em relatórios nem em registros."
+  ],
+  "abre": [
+   "BtAjustes",
+   "tela"
+  ]
+ },
+ {
+  "versao": "0.39",
+  "data": "2026-12-28",
+  "titulo": "Quantos gigas tem a sua placa de vídeo",
+  "resumo": "A memória da placa de vídeo aparece ao lado do nome, em todos os níveis.",
+  "melhorado": [
+   "Vale também para o relatório e para Peças do PC.",
+   "O valor vem do driver, porque o campo comum do Windows para em 4 GB."
+  ],
+  "abre": [
+   "BtComponentes"
+  ]
+ },
+ {
+  "versao": "0.38",
+  "data": "2026-12-28",
+  "titulo": "Agora em japonês",
+  "resumo": "O programa agora fala doze idiomas.",
+  "novo": [
+   "Japonês em todas as telas, guias e termos. Falta a revisão de quem fala o idioma."
+  ],
+  "melhorado": [
+   "Chinês e japonês com o desenho de letra certo em cada idioma."
+  ],
+  "abre": [
+   "idioma"
+  ]
+ },
+ {
+  "versao": "0.37",
+  "data": "2026-12-28",
+  "titulo": "O menu do seu jeito",
+  "resumo": "Deixe à vista só o que você usa.",
+  "novo": [
+   "Personalizar o menu, em Ajustes: escolha os itens ou a categoria inteira. Redefinir mostra tudo de novo."
+  ],
+  "melhorado": [
+   "A lista de idiomas e a de ajustes agora deslizam ao abrir e ao fechar, como o menu."
+  ],
+  "abre": [
+   "BtPersonalizar"
+  ]
+ },
+ {
+  "versao": "0.36",
+  "data": "2026-12-28",
+  "titulo": "Textos revisados",
+  "resumo": "Uma revisão completa da ortografia, da gramática e da pontuação.",
+  "melhorado": [
+   "A lista de idiomas ficou mais limpa, com um nome só em cada linha."
+  ],
+  "corrigido": [
+   "Mais de 40 frases corrigidas, com termos padronizados em todo o programa.",
+   "Quantidades no singular ou no plural certo, como 1 pente e 2 pentes."
+  ],
+  "abre": [
+   "idioma"
+  ]
+ },
+ {
+  "versao": "0.35",
+  "data": "2026-12-28",
+  "titulo": "Upgrade com a conta feita",
+  "resumo": "Veja se a sua fonte aguenta a placa de vídeo e o processador juntos.",
+  "novo": [
+   "No upgrade, cada peça aparece em verde, amarelo ou vermelho, conforme os watts da sua fonte.",
+   "Processadores em três grupos: upgrade, downgrade e os que pedem placa-mãe nova. São 114 modelos da tabela oficial da AMD.",
+   "Visor do water cooler no menu, com os vídeos prontos para o fundo.",
+   "Chinês tradicional, separado do simplificado. A lista de idiomas mostra o nome no seu idioma."
+  ],
+  "melhorado": [
+   "Nível Nerd: as informações aparecem mais rápido.",
+   "Menu lateral com visual novo e abertura suave. Os textos do perfil estão alinhados e padronizados.",
+   "O Monitor ao vivo abre sem fechar a janela de upgrade."
+  ],
+  "corrigido": [
+   "A lista de idiomas não fecha mais quando você tira um print.",
+   "O espanhol da América Latina agora tem bandeira."
+  ],
+  "abre": [
+   "BtUpgrade",
+   "BtVisor"
+  ]
+ },
+ {
+  "versao": "0.34",
+  "data": "2026-12-28",
+  "titulo": "Leitura mais rápida",
+  "resumo": "O nível Nerd e o Modo nerd abrem bem mais rápido.",
+  "melhorado": [
+   "A leitura completa do PC ficou mais rápida.",
+   "Modo nerd: aproveita o que a tela principal já leu nos últimos 5 minutos.",
+   "O registro guarda quanto cada leitura demorou. Fica só no seu PC.",
+   "Privacidade: o texto explica melhor quando a leitura completa acontece e como tirar dúvidas."
+  ],
+  "abre": [
+   "BtNerd"
+  ]
+ },
+ {
+  "versao": "0.33",
+  "data": "2026-12-26",
+  "titulo": "Guias no seu nível",
+  "resumo": "O nível escolhido agora vale também para os Guias.",
+  "novo": [
+   "No primeiro nível, só os guias básicos, com o que é, o que fazer e os cuidados. O resto abre com um clique.",
+   "Nos dois últimos níveis, o guia mostra o valor que está na sua BIOS. No Nerd, também o endereço e as escolhas."
+  ],
+  "melhorado": [
+   "A aba Todos segue o nível, e a busca continua achando qualquer guia.",
+   "Modo nerd: rolar a lista rápido ficou bem mais leve.",
+   "Em listas compridas, a barra de rolagem ficou maior e mais fácil de segurar."
+  ],
+  "abre": [
+   "BtGuias"
+  ]
+ },
+ {
+  "versao": "0.32",
+  "data": "2026-12-26",
+  "titulo": "Cada nível com a sua cara",
+  "resumo": "Iniciante, Curioso, Avançado e Nerd agora mostram telas bem diferentes.",
+  "novo": [
+   "No primeiro nível, o quadro O que fazer agora mostra cada ponto que falta, com o botão para resolver.",
+   "Nerd: uma tabela com o nome, o valor e o endereço de cada opção, e tudo o que foi lido do PC na tela principal."
+  ],
+  "melhorado": [
+   "Avançado: cada opção mostra o nome e o valor que estão na sua BIOS.",
+   "O botão do rodapé sobe um nível por vez."
+  ],
+  "corrigido": [
+   "A frase do topo agora cita todos os pontos que faltam, e não só o primeiro."
+  ],
+  "abre": [
+   "BtNerd"
+  ]
+ },
+ {
+  "versao": "0.31",
+  "data": "2026-12-26",
+  "titulo": "Mais idiomas",
+  "resumo": "O programa agora fala dez idiomas.",
+  "novo": [
+   "Português de Portugal, inglês britânico, espanhol da América Latina, chinês, russo, alemão e francês.",
+   "Falta a revisão de quem fala cada idioma novo: pode haver alguma frase estranha."
+  ],
+  "corrigido": [
+   "Perfis: o programa não diz mais que está tudo certo quando não conseguiu ler tudo.",
+   "Perfis: em Windows antigo ou placa sem chaves, a dica do Secure Boot passa antes pelos passos seguros."
+  ],
+  "abre": [
+   "idioma"
+  ]
+ },
+ {
+  "versao": "0.30",
+  "data": "2026-12-26",
+  "titulo": "Pensa em upgrade?",
+  "resumo": "Descubra o que mais aperta no seu PC e se ele aguenta a peça que você quer.",
+  "novo": [
+   "O que mais aperta hoje: memória, disco e como descobrir se é o vídeo ou o processador.",
+   "Placa de vídeo: diga os watts da sua fonte e veja se ela atende ao que a fabricante pede.",
+   "Processador: os que encaixam no seu soquete e o que conferir antes de comprar.",
+   "Banco de peças só com dados de páginas oficiais, com o link e a data da conferência."
+  ],
+  "abre": [
+   "BtUpgrade"
+  ]
+ },
+ {
+  "versao": "0.29",
+  "data": "2026-12-26",
+  "titulo": "Seu PC, do seu jeito",
+  "resumo": "Diga para que você usa o PC e quanto quer ver: a tela se ajusta a você.",
+  "novo": [
+   "Perfis: gamer, econômico, vigilância 24 horas ou personalizado, com o que é recomendado em cada um.",
+   "Níveis: de Iniciante, com um passo por vez, a Nerd, com o valor lido de cada opção.",
+   "Guias com abas por assunto, favoritos e uma lista pronta para cada perfil."
+  ],
+  "melhorado": [
+   "Em janelas largas, os Guias mostram outros do mesmo assunto ao lado."
+  ],
+  "abre": [
+   "BtGuias"
+  ]
+ },
+ {
+  "versao": "0.28",
+  "data": "2026-12-26",
+  "titulo": "De cara nova",
+  "resumo": "Esta janela de cara nova, e vídeos do visor com mais qualidade.",
+  "novo": [
+   "Notas da versão com título, data, resumo e o que é novo, melhorado ou corrigido."
+  ],
+  "melhorado": [
+   "Vídeos do visor do water cooler refeitos, com mais nitidez e cores mais limpas.",
+   "O guia do visor explica como manter a temperatura e a hora sobre o vídeo."
+  ],
+  "abre": [
+   "guia_visor"
+  ]
+ },
+ {
+  "versao": "0.27",
+  "data": "2026-12-26",
+  "titulo": "Vídeos para o visor",
+  "resumo": "Fundos em vídeo para o visor do water cooler e um passeio que apresenta a tela.",
+  "novo": [
+   "Quatro vídeos prontos para o visor do water cooler, e um guia que mostra como usar."
+  ],
+  "melhorado": [
+   "O passeio pela tela abre sozinho uma vez, e depois fica em \"Como funciona?\"."
+  ],
+  "abre": [
+   "guia_visor"
+  ]
+ },
+ {
+  "versao": "0.26",
+  "data": "2026-12-26",
+  "titulo": "Guias mais cuidadosos",
+  "resumo": "Uma revisão completa dos textos, para avisar do risco antes do passo.",
+  "novo": [
+   "Dica para quem tem visor no water cooler com programa próprio."
+  ],
+  "melhorado": [
+   "Guias mais cuidadosos: os avisos de risco vêm antes dos passos, e nenhum texto promete o que não dá para garantir.",
+   "Se uma parte dos registros do Windows não puder ser lida, o programa mostra o resto e diz o que faltou."
+  ],
+  "abre": [
+   "BtGuias"
+  ]
+ },
+ {
+  "versao": "0.25",
+  "data": "2026-12-26",
+  "titulo": "A nota do seu PC",
+  "resumo": "Tela principal nova, com uma nota que resume o estado do PC.",
+  "novo": [
+   "Barra lateral sempre visível e nota do PC: quantos itens estão certos e o que olhar primeiro.",
+   "O programa lê os registros do Windows e avisa sobre desligamento repentino, tela azul e erro de disco."
+  ],
+  "melhorado": [
+   "Guias mais completos, com dúvidas comuns, tecla de cada marca e núcleos do processador.",
+   "Links só abrem sites da lista de confiança, e há cinco sons novos."
+  ],
+  "abre": [
+   "BtResolverMenu"
+  ]
+ },
+ {
+  "versao": "0.24",
+  "data": "2026-12-26",
+  "titulo": "Mais rápido e com guias",
+  "resumo": "Leitura rápida, guias para cada termo e um botão que leva à BIOS.",
+  "novo": [
+   "Guias: cada termo explicado, com o estado do seu PC.",
+   "Entrar na BIOS sem apertar tecla: escolha a hora, e o PC reinicia direto nela.",
+   "Alerta sobre os slots da memória, e mais jogos na lista, como o Rainbow Six Siege."
+  ],
+  "melhorado": [
+   "A leitura ficou bem mais rápida, e a tela não trava mais enquanto o programa lê."
+  ],
+  "abre": [
+   "BtGuias",
+   "BtEntrar"
+  ]
+ },
+ {
+  "versao": "0.23",
+  "data": "2026-12-26",
+  "titulo": "Portátil e instalador",
+  "resumo": "O programa ganhou instalador, desinstalador e versão de um arquivo só.",
+  "novo": [
+   "Agora também em um arquivo só: portátil, para levar no pendrive, ou com instalador e desinstalador."
+  ],
+  "melhorado": [
+   "Desinstalar pergunta antes de apagar os seus dados.",
+   "Privacidade, licença e outros textos abrem pelo Sobre."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.22",
+  "data": "2026-12-26",
+  "titulo": "Idiomas em arquivos próprios",
+  "novo": [
+   "Cada idioma agora fica em um arquivo próprio. Um arquivo novo na pasta lang aparece sozinho na lista de idiomas.",
+   "Botão de idioma no topo, com a bandeira e a lista completa."
+  ],
+  "melhorado": [
+   "Arquivos de teste e de desenvolvimento saíram da pasta do programa.",
+   "Monitor ao vivo: os gráficos crescem com a janela."
+  ],
+  "abre": [
+   "idioma"
+  ]
+ },
+ {
+  "versao": "0.21",
+  "data": "2026-12-26",
+  "titulo": "Monitor ao vivo",
+  "novo": [
+   "Monitor ao vivo, no menu: uso de cada núcleo, memória, discos, rede e temperatura da placa de vídeo, sem instalar driver.",
+   "O cartão da memória mostra o uso em tempo real."
+  ],
+  "melhorado": [
+   "Texto mais nítido, números que não tremem no monitor e o estado de cada cartão em etiqueta.",
+   "Pasta do programa organizada: o .exe, um LEIA-ME, documentos e programa. Seus arquivos e preferências continuam."
+  ],
+  "corrigido": [
+   "Corrigido: quadros quebrados na tela de escolher a pasta, na versão de testes."
+  ],
+  "abre": [
+   "BtMonitor"
+  ]
+ },
+ {
+  "versao": "0.20",
+  "data": "2026-12-26",
+  "titulo": "Peças do PC e termos novos",
+  "novo": [
+   "Resolver um problema ganhou a integridade da memória, que o Valorant pode pedir, a chave do BitLocker e o PC que não liga depois de mudar a BIOS.",
+   "Peças do PC, no menu, mostra também placa-mãe, BIOS, discos, rede, som, monitor e Windows."
+  ],
+  "melhorado": [
+   "Boas-vindas com bandeiras nos idiomas e um exemplo da tela principal.",
+   "Termos de uso mais completos e formais. Por isso, o programa pede o aceite de novo.",
+   "Menu, problemas e termos explicados em ordem alfabética, e 13 termos novos em \"Como funciona?\".",
+   "Depois de apagar tudo, o programa pode abrir de novo sozinho.",
+   "Dizer que a placa não tem número de revisão agora pede confirmação."
+  ],
+  "abre": [
+   "BtComponentes",
+   "BtResolverMenu"
+  ]
+ },
+ {
+  "versao": "0.19",
+  "data": "2026-12-26",
+  "titulo": "Um programa com ícone",
+  "novo": [
+   "O programa agora abre por um arquivo .exe com ícone, sem janela preta."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.18.1",
+  "data": "2026-12-25",
+  "titulo": "Seus arquivos onde você quiser",
+  "novo": [
+   "Você escolhe onde guardar seus arquivos. O programa cria uma pasta só dele e leva para lá o que já existia.",
+   "Revisão da placa: um desenho mostra onde procurar, com ajuda para quem não tem a caixa. Marcas que não usam revisão não são mais cobradas.",
+   "Três estilos de som, com prévia, em Escolher os sons."
+  ],
+  "melhorado": [
+   "Os backups ganharam nome com data, hora e motivo, no lugar dos códigos.",
+   "Boas-vindas, leitura, \"Como funciona?\" e Sobre com visual novo. Os termos abrem dentro do programa.",
+   "Procurar BIOS nova abre a página do modelo também na MSI e na ASRock, e pergunta se abriu a placa certa.",
+   "Resolver um problema mostra o que foi lido, como a validade dos certificados e os dados da memória, e ajuda a decidir se vale atualizar a BIOS."
+  ],
+  "corrigido": [
+   "Corrigido: Criar atalho agora explica quando o ícone já estava na Área de Trabalho e mostra onde ele está."
+  ],
+  "abre": [
+   "BtPasta",
+   "BtSons"
+  ]
+ },
+ {
+  "versao": "0.18",
+  "data": "2026-12-25",
+  "titulo": "Boas-vindas",
+  "novo": [
+   "Boas-vindas na primeira abertura: os termos, uma apresentação do programa e o que ele vai conferir. A leitura só começa quando você clica em Começar.",
+   "Apagar tudo e recomeçar do zero: o programa fecha sem gravar mais nada.",
+   "Onde ficam meus arquivos, no menu, mostra o caminho dos backups e abre a pasta."
+  ],
+  "melhorado": [
+   "Menu reorganizado, sem o registro técnico, e rodapé com hora, volume e botão de silenciar.",
+   "Sons novos, mais suaves.",
+   "O cartão da memória mostra slots, canais, perfil gravado no pente e uso atual.",
+   "Modo nerd com temperatura e desgaste dos discos, espaço livre, monitor, som e mais."
+  ],
+  "corrigido": [
+   "Corrigido: depois de apagar os backups, o próximo era chamado de Original sem ser.",
+   "Corrigido: Criar atalho agora diz quando só atualizou um atalho que já existia."
+  ],
+  "abre": [
+   "BtComo"
+  ]
+ },
+ {
+  "versao": "0.17.2",
+  "data": "2026-12-25",
+  "titulo": "Textos mais precisos",
+  "melhorado": [
+   "Termos, segurança e telas dizem com precisão o que o programa muda e quando usa a internet."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.17.1",
+  "data": "2026-12-25",
+  "titulo": "Tutorial mais claro",
+  "melhorado": [
+   "Tutorial com frases mais claras.",
+   "O README conta que o projeto teve apoio de ferramentas de IA e o que já foi provado em placa real."
+  ],
+  "abre": [
+   "BtComo"
+  ]
+ },
+ {
+  "versao": "0.17",
+  "data": "2026-12-25",
+  "titulo": "Você controla os seus dados",
+  "novo": [
+   "Apagar meus dados, no menu: escolha entre registros, relatórios, dados das peças, preferências e backups.",
+   "O programa avisa quando outras contas do PC podem trocar os arquivos da pasta dele."
+  ],
+  "melhorado": [
+   "Os registros não crescem mais para sempre: ficam os das últimas 30 aberturas.",
+   "Termos de uso em linguagem simples, e como avisamos se uma versão publicada tiver problema."
+  ],
+  "abre": [
+   "BtApagarDados"
+  ]
+ },
+ {
+  "versao": "0.16",
+  "data": "2026-12-25",
+  "titulo": "Primeiro tutorial",
+  "novo": [
+   "Tutorial de 4 passos na primeira abertura, com botão de pular. Para rever, abra \"Como funciona?\".",
+   "Resolver um problema mostra também IOMMU, VBS e HVCI, só como informação."
+  ],
+  "melhorado": [
+   "O cartão da memória mostra a velocidade atual.",
+   "Textos mais claros sobre requisitos de jogos, nomes das opções da BIOS e BitLocker."
+  ],
+  "abre": [
+   "BtComo"
+  ]
+ },
+ {
+  "versao": "0.15.1",
+  "data": "2026-12-24",
+  "titulo": "Ajustes no resolvedor",
+  "novo": [
+   "O cartão de jogos lista quem pede Secure Boot e TPM, por empresa, com a página oficial de cada uma."
+  ],
+  "melhorado": [
+   "Modo nerd: explica os certificados vencidos e esconde opções sem nome."
+  ],
+  "corrigido": [
+   "Corrigido: mudar a revisão da placa em um lugar não mudava no outro. Agora vale um número só, e a busca de BIOS avisa quando ele não bate.",
+   "Corrigido: em placas Gigabyte, o programa pedia um ajuste de religar após queda de energia que já estava certo."
+  ],
+  "abre": [
+   "BtResolverMenu"
+  ]
+ },
+ {
+  "versao": "0.15",
+  "data": "2026-12-24",
+  "titulo": "Resolver um problema",
+  "novo": [
+   "Resolver um problema: escolha o que está acontecendo, e o programa explica a causa, os passos e o que não fazer. Começa por Secure Boot sem chaves, jogo que não abre e memória lenta.",
+   "Uma frase no topo diz se há algo a resolver."
+  ],
+  "abre": [
+   "BtResolverMenu"
+  ]
+ },
+ {
+  "versao": "0.14",
+  "data": "2026-12-24",
+  "titulo": "Modo nerd",
+  "novo": [
+   "Modo nerd, no menu: tudo o que o programa consegue ler, em uma lista com busca. Dá para copiar e salvar."
+  ],
+  "melhorado": [
+   "Ler com o CPU-Z não congela mais a tela e mostra o resultado antes de fechar a janela.",
+   "Sons mais fortes e nítidos: os do Windows eram suaves demais. Ao ligar, o programa toca um exemplo.",
+   "Selos do topo com bordas mais limpas."
+  ],
+  "abre": [
+   "BtNerd"
+  ]
+ },
+ {
+  "versao": "0.13",
+  "data": "2026-12-24",
+  "titulo": "Do seu jeito",
+  "novo": [
+   "Organizar cartões: grade, lista, compacto ou só o que importa. Você muda a ordem e oculta o que não usa.",
+   "Sons opcionais, desligados por padrão."
+  ],
+  "melhorado": [
+   "Visual mais limpo: nome curto da placa, selos de segurança, memória e leitura, e barra de título escura.",
+   "O menu desliza, e as janelas abrem com suavidade. Se as animações do Windows estiverem desligadas, tudo abre direto.",
+   "O modo de teste tem ícones e botões em outra cor."
+  ],
+  "corrigido": [
+   "Corrigido: trocar o idioma durante a leitura misturava as línguas na tela.",
+   "Corrigido: Ler com o CPU-Z não funcionava, porque o programa pedia o relatório do jeito errado."
+  ],
+  "abre": [
+   "organizar",
+   "BtSons"
+  ]
+ },
+ {
+  "versao": "0.12",
+  "data": "2026-12-24",
+  "titulo": "Limpeza ao atualizar",
+  "melhorado": [
+   "Depois de atualizar, o programa apaga os próprios arquivos antigos. Seus backups, relatórios e preferências ficam."
+  ],
+  "abre": [
+   "BtAtualizar"
+  ]
+ },
+ {
+  "versao": "0.11",
+  "data": "2026-12-24",
+  "titulo": "Privacidade em primeiro lugar",
+  "melhorado": [
+   "Privacidade e segurança reescritas: o que o programa lê, quando usa a internet e quais são os limites.",
+   "O arquivo baixado na atualização agora é apagado no fim."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.10",
+  "data": "2026-12-24",
+  "titulo": "Só leitura",
+  "novo": [
+   "Nesta versão pública, o programa só lê: nada é alterado no PC. Os ajustes voltam depois de provados em placas reais.",
+   "O SCEWIN saiu do programa.",
+   "Licença GPL-3.0, com página de privacidade e de segurança."
+  ],
+  "melhorado": [
+   "O modo de teste mostra TESTE no título da janela."
+  ],
+  "abre": [
+   "BtSobre"
+  ]
+ },
+ {
+  "versao": "0.9",
+  "data": "2026-12-24",
+  "titulo": "Revisão da placa conferida",
+  "novo": [
+   "Revisão da placa: o programa mostra o quanto ela é certa e pede para você conferir o que está impresso na placa."
+  ],
+  "melhorado": [
+   "Sem a revisão conferida, a página de BIOS de uma revisão específica não é aberta.",
+   "O tamanho do chip da BIOS agora também precisa bater com o mapa."
+  ],
+  "abre": [
+   "BtComponentes"
+  ]
+ },
+ {
+  "versao": "0.8",
+  "data": "2026-12-24",
+  "titulo": "Tela mais simples",
+  "novo": [
+   "Botão \"Ver todos os detalhes\" para quem é técnico.",
+   "\"Como funciona?\", com a explicação de cada termo.",
+   "Prévia do relatório antes de copiar.",
+   "Link para procurar BIOS nova ao lado da versão atual."
+  ],
+  "melhorado": [
+   "Tela mais simples: cada objetivo mostra quantos itens estão certos e quantos vão mudar.",
+   "Enquanto lê a BIOS, nenhum botão de ajuste aparece."
+  ],
+  "abre": [
+   "BtComo",
+   "BtBios"
+  ]
+ },
+ {
+  "versao": "0.7",
+  "data": "2026-12-24",
+  "titulo": "Procurar BIOS nova",
+  "novo": [
+   "Botão \"Procurar BIOS nova\": mostra a sua versão e abre a página oficial da placa."
+  ],
+  "melhorado": [
+   "Revisão da placa: o programa diz de onde veio a informação e, quando dá, confirma pela BIOS instalada.",
+   "Aviso de que limpar o CMOS devolve toda a BIOS ao padrão."
+  ],
+  "abre": [
+   "BtBios"
+  ]
+ },
+ {
+  "versao": "0.6",
+  "data": "2026-12-24",
+  "titulo": "Atualização pelo programa",
+  "novo": [
+   "Atualização pelo próprio programa: ele pergunta, baixa, confere e abre de novo."
+  ],
+  "melhorado": [
+   "Backups, relatórios e preferências ficam na atualização. Se algo falhar, a versão anterior volta."
+  ],
+  "abre": [
+   "BtAtualizar"
+  ]
+ },
+ {
+  "versao": "0.5",
+  "data": "2026-12-24",
+  "titulo": "Relatório para colar",
+  "melhorado": [
+   "Relatório curto, já copiado para colar no comentário. A lista completa vai em outro arquivo.",
+   "O campo \"Outros detalhes\" não aparece mais no relatório."
+  ],
+  "corrigido": [
+   "Correção: restaurar um backup antes de reiniciar podia gerar um aviso falso."
+  ],
+  "abre": [
+   "BtRelatorio"
+  ]
+ },
+ {
+  "versao": "0.4",
+  "data": "2026-12-24",
+  "titulo": "Mais proteção nos ajustes",
+  "novo": [
+   "Depois de reiniciar, o programa avisa se a placa não manteve um ajuste.",
+   "Selo no alto que diz se a placa aceita ajustes ou só diagnóstico."
+  ],
+  "melhorado": [
+   "Se um ajuste falhar no meio, a tela mostra o estado real da placa.",
+   "Identificação mais rígida para placas com nome genérico.",
+   "Confirmação mais clara, com o jeito de desfazer e a pergunta sobre a chave do BitLocker.",
+   "Relatório com o mais importante no começo."
+  ],
+  "corrigido": [
+   "Correção: a data da BIOS aparecia um dia antes."
+  ],
+  "abre": [
+   "BtAnalisar"
+  ]
+ },
+ {
+  "versao": "0.3",
+  "data": "2026-12-24",
+  "titulo": "Menu lateral",
+  "novo": [
+   "Botão para verificar se há versão nova do programa.",
+   "Você pode informar o modelo completo e a revisão da placa-mãe.",
+   "Leitura da memória com um clique, usando o CPU-Z instalado. Se faltar, o painel oferece instalar.",
+   "Aviso ao abrir quando sair uma versão nova, se você permitir."
+  ],
+  "melhorado": [
+   "Menu lateral: a tela ficou mais limpa, e as funções foram para o botão no alto, à esquerda.",
+   "O aviso do XMP agora aponta pentes em slots que costumam impedir a velocidade máxima.",
+   "Avisos e confirmações no meio da tela, no idioma escolhido."
+  ],
+  "abre": [
+   "BtPersonalizar"
+  ]
+ },
+ {
+  "versao": "0.2",
+  "data": "2026-12-24",
+  "titulo": "Três idiomas",
+  "novo": [
+   "Três idiomas: português, espanhol e inglês. A troca é feita pelas bandeiras no alto da tela.",
+   "Na primeira vez, o programa abre no idioma do Windows. Depois, lembra a sua escolha.",
+   "O relatório de diagnóstico e os avisos também saem no idioma escolhido.",
+   "Esta janela, com o que mudou em cada versão."
+  ],
+  "corrigido": [
+   "Correção: abrir o programa duas vezes ao mesmo tempo podia causar erro."
+  ],
+  "abre": [
+   "idioma"
+  ]
+ },
+ {
+  "versao": "0.1",
+  "data": "2026-12-24",
+  "titulo": "A primeira versão",
+  "novo": [
+   "Diagnóstico da placa: BIOS, processador, memória, vídeo, boot, TPM, Secure Boot e chaves.",
+   "Quatro perfis: jogos, XMP, 24 horas e virtualização. Os ajustes dependem de haver mapa para a placa.",
+   "Aviso quando o XMP está ligado, mas a memória continua lenta.",
+   "Backup automático antes de cada mudança, com lista para restaurar.",
+   "Lista de componentes, com aviso de peça trocada e leitura da memória pelo CPU-Z.",
+   "Relatório de diagnóstico sem serial, MAC nem nome de usuário."
+  ],
+  "abre": [
+   "BtAnalisar"
+  ]
+ }
+]

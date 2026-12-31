@@ -1,0 +1,16 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Apagar meus dados" Width="620" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <StackPanel Margin="24">
+    <TextBlock FontSize="20" FontWeight="SemiBold" Text="Apagar meus dados"/>
+    <TextBlock Foreground="#B4BEC7" TextWrapping="Wrap" LineHeight="21" Margin="0,6,0,14" Text="Tudo isto está nos arquivos deste programa. O que você apagar aqui não volta."/>
+    <CheckBox x:Name="CxTudo" Foreground="#E8ECEF" FontWeight="SemiBold" FontSize="15" VerticalContentAlignment="Center" Margin="0,0,0,14" Content="Tudo, e recomeçar do zero"/>
+    <StackPanel x:Name="Opcoes" Margin="22,0,0,0"/>
+    <TextBlock x:Name="TxFecha" Foreground="#F2B84B" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="Collapsed" Text="Ao apagar as preferências, o programa fecha. Na próxima vez, ele abre como se fosse a primeira, com os termos e a apresentação."/>
+    <TextBlock Foreground="#93A0AB" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Text="Relatório que você já publicou ou copiou para outro lugar não é apagado."/>
+    <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
+      <Button x:Name="BtApagar" Content="Apagar" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+      <Button x:Name="BtNada" Content="Cancelar" IsCancel="True" Background="#2C343D" Foreground="#E8ECEF"/>
+    </WrapPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,23 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Boas-vindas" Width="1180" Height="830" MinWidth="760" MinHeight="480" WindowStartupLocation="CenterScreen"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <DockPanel>
+    <Border DockPanel.Dock="Left" Width="250" Background="#1D232A" Padding="28,34,20,24">
+      <DockPanel>
+        <Image x:Name="BvLogo" DockPanel.Dock="Top" Width="76" Height="76" HorizontalAlignment="Left"/>
+        <TextBlock DockPanel.Dock="Top" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,16,0,28" Text="Darzek"/>
+        <TextBlock x:Name="BvPe" DockPanel.Dock="Bottom" Foreground="#93A0AB" FontSize="13" TextWrapping="Wrap" Text="Grátis e de código aberto."/>
+        <StackPanel x:Name="BvPontos"/>
+      </DockPanel>
+    </Border>
+    <DockPanel Margin="40,32,32,26" MaxWidth="1040">
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,18,8,0" LastChildFill="False">
+        <Button x:Name="BvNao" DockPanel.Dock="Left" Content="Não aceito, sair" Background="#2C343D" Foreground="#E8ECEF" Visibility="Hidden"/>
+        <Button x:Name="BvSeguir" DockPanel.Dock="Right" MinWidth="130" FontSize="15"/>
+        <Button x:Name="BvVoltar" DockPanel.Dock="Right" Content="Voltar" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+      </DockPanel>
+      <StackPanel x:Name="BvFixo" DockPanel.Dock="Bottom" Margin="0,8,8,0"/>
+      <ScrollViewer x:Name="BvRolagem" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="BvPagina" Margin="0,0,14,0" VerticalAlignment="Center"/></ScrollViewer>
+    </DockPanel>
+  </DockPanel>
+</Window>

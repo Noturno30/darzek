@@ -1,0 +1,159 @@
+// Script File Name : nvram.txt
+// Mock para testes. NAO importe em placa real.
+
+HIICrc32= 00000000
+
+Setup Question	= CSM Support
+Help String	= Enable/Disable CSM Support.
+Token	=01	// Do NOT change this line
+Offset	=10
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=[00]Disabled	// Move "*" to the desired Option
+         *[01]Enabled
+
+Setup Question	= Security Device Support
+Help String	= Enables or Disables BIOS support for security device.
+Token	=02	// Do NOT change this line
+Offset	=12
+Width	=01
+BIOS Default	=[00]Disable
+Options	=*[00]Disable	// Move "*" to the desired Option
+         [01]Enable
+
+Setup Question	= TPM Device Selection
+Help String	= Selects TPM device
+Token	=03	// Do NOT change this line
+Offset	=14
+Width	=01
+BIOS Default	=[00]Discrete TPM
+Options	=*[00]Discrete TPM	// Move "*" to the desired Option
+         [01]Firmware TPM
+
+Setup Question	= Erase fTPM NV for factory reset
+Help String	= fTPM NV
+Token	=04	// Do NOT change this line
+Offset	=16
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=[00]Disabled	// Move "*" to the desired Option
+         *[01]Enabled
+
+Setup Question	= Above 4G Decoding
+Help String	= 64bit capable devices
+Token	=05	// Do NOT change this line
+Offset	=18
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=*[00]Disabled	// Move "*" to the desired Option
+         [01]Enabled
+
+Setup Question	= Re-Size BAR Support
+Help String	= Resizable BAR
+Token	=06	// Do NOT change this line
+Offset	=1A
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=*[00]Disabled	// Move "*" to the desired Option
+         [01]Auto
+
+Setup Question	= Secure Boot
+Help String	= Secure Boot feature is Active if Secure Boot is Enabled
+Token	=07	// Do NOT change this line
+Offset	=1C
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=*[00]Disabled	// Move "*" to the desired Option
+         [01]Enabled
+
+Setup Question	= Secure Boot Mode
+Help String	= Secure Boot mode options
+Token	=08	// Do NOT change this line
+Offset	=1E
+Width	=01
+BIOS Default	=[00]Standard
+Options	=[00]Standard	// Move "*" to the desired Option
+         *[01]Custom
+
+Setup Question	= Load XMP Setting
+Help String	= Load XMP Setting
+Token	=09	// Do NOT change this line
+Offset	=20
+Width	=01
+BIOS Default	=[00]Auto
+Options	=*[00]Auto	// Move "*" to the desired Option
+         [01]XMP Profile 1
+         [02]XMP Profile 2
+
+Setup Question	= Memory Clock Speed
+Help String	= Memory frequency
+Token	=0A	// Do NOT change this line
+Offset	=22
+Width	=01
+BIOS Default	=[00]Auto
+Options	=*[00]Auto	// Move "*" to the desired Option
+         [01]1333MHz
+         [02]1600MHz
+
+Setup Question	= Restore AC Power Loss
+Help String	= Select AC power state
+Token	=0B	// Do NOT change this line
+Offset	=24
+Width	=01
+BIOS Default	=[00]Power Off
+Options	=*[00]Power Off	// Move "*" to the desired Option
+         [01]Power On
+         [02]Last State
+
+Setup Question	= ErP Ready
+Help String	= ErP
+Token	=0C	// Do NOT change this line
+Offset	=26
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=[00]Disabled	// Move "*" to the desired Option
+         *[01]Enabled (S4+S5)
+         [02]Enabled (S5)
+
+Setup Question	= Wake on LAN
+Help String	= WOL
+Token	=0D	// Do NOT change this line
+Offset	=28
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=*[00]Disabled	// Move "*" to the desired Option
+         [01]Enabled
+
+Setup Question	= SVM Mode
+Help String	= Enable/disable CPU Virtualization
+Token	=0E	// Do NOT change this line
+Offset	=2A
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=*[00]Disabled	// Move "*" to the desired Option
+         [01]Enabled
+
+Setup Question	= IOMMU
+Help String	= Enable/Disable IOMMU
+Token	=0F	// Do NOT change this line
+Offset	=2C
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=[00]Disabled	// Move "*" to the desired Option
+         [01]Enabled
+         *[02]Auto
+
+Setup Question	= SMT Control
+Help String	= SMT
+Token	=10	// Do NOT change this line
+Offset	=2E
+Width	=01
+BIOS Default	=[00]Disabled
+Options	=[00]Disabled	// Move "*" to the desired Option
+         *[01]Auto
+
+Setup Question	= CPU Core Ratio
+Token	=40	// Do NOT change this line
+Offset	=80
+Width	=02
+Value	=<0>

@@ -1,0 +1,18 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Como funciona?" Width="860" SizeToContent="Height" MaxHeight="780" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <DockPanel Margin="28,24,20,22">
+    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,8,0">
+      <Button x:Name="BtTutorial" Content="Ver o tutorial" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+      <Button Content="Entendi" IsCancel="True" IsDefault="True"/>
+    </WrapPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,14,0">
+      <TextBlock FontSize="22" FontWeight="SemiBold" Text="Como funciona?"/>
+      <TextBlock Foreground="#B4BEC7" Margin="0,4,0,14" TextWrapping="Wrap" Text="Três passos, e nada acontece sem você ver antes."/>
+      <UniformGrid x:Name="Passos" Rows="1"/>
+      <TextBlock x:Name="AvisoTeste" TextWrapping="Wrap" LineHeight="21" Margin="0,12,0,0" Foreground="#F2B84B" Text="Esta é uma versão de testes. Se não souber recuperar o PC limpando o CMOS, use só o diagnóstico."/>
+      <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,22,0,10" Text="Guias: clique em um tema para entender"/>
+      <StackPanel x:Name="Termos"/>
+    </StackPanel></ScrollViewer>
+  </DockPanel>
+</Window>

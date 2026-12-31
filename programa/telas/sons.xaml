@@ -1,0 +1,13 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Escolher os sons" Width="760" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#14181D" Foreground="#E8ECEF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+  <StackPanel Margin="28,24">
+    <TextBlock FontSize="22" FontWeight="SemiBold" Text="Escolher os sons"/>
+    <TextBlock Foreground="#B4BEC7" TextWrapping="Wrap" LineHeight="21" Margin="0,6,0,16" Text="Clique em um para ouvir e usar. O volume fica no pé da tela principal."/>
+    <UniformGrid x:Name="Estilos" Columns="2" Margin="0,0,-8,0"/>
+    <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="BtMostra" Content="Ouvir todos os avisos" Background="#2C343D" Foreground="#E8ECEF" Margin="0,0,8,0"/>
+      <Button Content="Fechar" IsCancel="True" Background="#2C343D" Foreground="#E8ECEF"/>
+    </WrapPanel>
+  </StackPanel>
+</Window>

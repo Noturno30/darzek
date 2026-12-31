@@ -1,0 +1,677 @@
+﻿# Autoteste: nao grava BIOS, nao toca em discos, nao precisa de Administrador.
+param([ValidateSet('tudo', 'base', 'tela', 'nerd', 'resolvedor', 'exe')][string]$Parte = 'tudo')
+Add-Type -AssemblyName PresentationFramework; . "$PSScriptRoot\idiomas.ps1"; Set-Idioma 'pt'; $Frases = @((Get-Idioma 'en').Frases.Keys)
+. "$PSScriptRoot\tuner_core.ps1"
+$script:n = 0
+function Conferir($nome, $ok) { $script:n++; if (-not $ok) { throw "FALHOU: $nome" }; Write-Host "ok  $nome" }
+function Falha([scriptblock]$b) { try { $null = & $b; $false } catch { $true } }
+# As partes demoradas nao dependem das outras: -Parte deixa rodar todas ao mesmo tempo, cada uma em um processo.
+function Testar-Tela {
+    # Tela: o painel em -Demo tem que mostrar o que o plano vai fazer (variaveis do PowerShell ignoram maiusculas)
+    $null = powershell -NoProfile -STA -ExecutionPolicy Bypass -File "$Kit\painel.ps1" -Demo -Lingua pt -Foto "$tmp\tela.png"
+    $tela = [IO.File]::ReadAllText("$tmp\tela.png.txt")
+    Conferir 'tela: 12 ajustes pendentes no mock' (([regex]::Matches($tela, 'Será (ajustado|instalado)')).Count -eq 12 -and $tela -notmatch 'Já ativo')
+    Conferir 'tela: placa real no cabecalho' ($tela.Contains((Get-NomeCurto (Get-Diagnostico).PlacaNome)))
+}
+function Testar-Nerd {
+    # Modo nerd
+    $q1 = [pscustomobject]@{ Nome = 'IOMMU'; Var = 'Setup'; Offset = 609; Opcoes = @([pscustomobject]@{ Texto = 'Auto'; Ativa = $true }) }
+    $gr = @(); $tp = @{}; $dt = Get-Diagnostico; $dt.Tpm = @{ Fabricante = 'AMD 6.24'; Espec = '2.0, 0, 1.38' }; $nd = @(Get-Detalhes $dt @($q1) 'teste' { param($g) $script:grs += , $g } $tp); $tn = Format-Detalhes (Select-Detalhes $nd '' '')
+    Conferir 'nerd: todos os grupos vieram' (@($nd | ForEach-Object Grupo | Select-Object -Unique).Count -eq 10 -and $script:grs.Count -eq 10 -and $tn -notmatch 'não consegui ler')
+    Conferir 'nerd: nada identifica o PC nem a pessoa' (-not ($priv | Where-Object { "$_".Trim().Length -ge 4 -and $_ -notmatch $NomesGenericos -and $tn.IndexOf("$_".Trim(), [StringComparison]::OrdinalIgnoreCase) -ge 0 }))
+    Conferir 'nerd: anota o tempo de cada grupo' ($tp.Count -eq 10 -and -not ($tp.Values | Where-Object { $_ -isnot [double] -or $_ -lt 0 }))
+    Conferir 'nerd: aproveita o TPM que o diagnostico leu' ($tn.Contains('TPM, fabricante: AMD 6.24') -and $tn.Contains('TPM, especificação: 2.0, 0, 1.38'))
+    $ag = Get-Agora; Conferir 'nerd: o que muda na hora tem o mesmo nome da lista' ($ag.Count -eq 3 -and -not ($ag.Keys | Where-Object { $_ -notin @($nd | ForEach-Object Item) }) -and -not ($ag.Values | Where-Object { $_ -notmatch '\d' }))
+    Conferir 'nerd: opcao da BIOS com o endereco' ($tn.Contains('IOMMU: Auto   [Setup 0x261]'))
+    Conferir 'nerd: busca ignora acento e maiuscula' (@(Select-Detalhes $nd '' 'MEMORIA').Count -gt 0 -and -not (Select-Detalhes $nd '' 'zzzz'))
+    $nf = @(Get-Detalhes ([pscustomobject]@{}) @() 'x'); Conferir 'nerd: grupo que falha nao derruba os outros' (($nf | ForEach-Object Item) -contains 'Soquete' -and ($nf | ForEach-Object Item) -contains 'Edição')
+
+    Conferir 'nerd: opcao sem nome fica fora' (-not (Get-Detalhes (Get-Diagnostico) @([pscustomobject]@{ Nome = 'N/A'; Var = 'x'; Offset = 1; Opcoes = @() }) 'x' | Where-Object Item -eq 'N/A'))
+}
+function Testar-Exe {
+    # O .exe: tudo o que o codigo pede esta dentro dele, igual ao arquivo da pasta
+    $proj = Split-Path $Kit; if (Test-Path "$proj\gerar_exe.ps1") {
+        $null = powershell -NoProfile -ExecutionPolicy Bypass -File "$proj\gerar_exe.ps1" -Saida "$tmp\t.exe" -SemAdmin
+        $asm = [Reflection.Assembly]::ReflectionOnlyLoad([IO.File]::ReadAllBytes("$tmp\t.exe")); $den = $asm.GetManifestResourceNames()
+        $le = { param($n) $m = New-Object IO.MemoryStream; $st = $asm.GetManifestResourceStream($n); $st.CopyTo($m); $st.Close(); [Convert]::ToBase64String($m.ToArray()) }
+        $cod = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((& $le 'programa.ps1')))
+        Conferir 'exe: um codigo so, com todas as partes' ($cod.Contains('function Read-Idioma(') -and $cod.Contains('function Get-Diagnostico') -and $cod.Contains('function Update-Exe(') -and $cod -notmatch '(?m)^\. "')
+        $quer = @([regex]::Matches($cod, "Read-(?:Texto|Bytes) \(?['`"]([\w./]+)['`"]") | ForEach-Object { $_.Groups[1].Value }) + @([regex]::Matches($cod, "Nova-Janela '(\w+)'") | ForEach-Object { "telas/$($_.Groups[1].Value).xaml" }) + 'darzek.ico', 'darzek_teste.ico' + @($Textos0 | ForEach-Object { "documentos/$_" }) + @(foreach ($p in 'lang', 'mapas') { Get-Recursos $p }) | Select-Object -Unique
+        $falta = @($quer | Where-Object { $_ -notin $den -and $_ -notin 'nativo.cs', 'monitor.cs', 'visor.cs', 'telinha.cs' }); Conferir "exe: nenhuma parte faltando $($falta -join ',')" ($quer.Count -gt 25 -and -not $falta)
+        $dif = @($den | Where-Object { $_ -ne 'programa.ps1' -and $_ -notlike '*.g.resources' } | Where-Object { (& $le $_) -ne [Convert]::ToBase64String([IO.File]::ReadAllBytes($(if ($_ -eq 'documentos/OFL.txt') { "$Kit\fontes\OFL.txt" } elseif ($_ -like 'documentos/*') { "$Docs\$(Split-Path $_ -Leaf)" } else { "$Kit\$_" }))) }); Conferir "exe: partes iguais as da pasta $($dif -join ',')" (-not $dif)
+        $lr = New-Object Resources.ResourceReader $asm.GetManifestResourceStream('t.g.resources'); $ln = @($lr.GetEnumerator() | ForEach-Object { "$($_.Key)" } | Sort-Object); $lr.Close(); Conferir "exe: a letra esta dentro, onde a tela procura $ln" ("$ln" -eq 'fontes/figtree-medium.ttf fontes/figtree-regular.ttf fontes/figtree-semibold.ttf')
+        Conferir 'exe: o instalador e o programa usam o mesmo codigo' ([IO.File]::ReadAllText("$proj\instalador.iss").Contains("AppId={$AppId"))
+        foreach ($n in 'WindowsBase', 'PresentationCore', 'PresentationFramework', 'System.Xaml', 'System.Drawing', 'System.Management', 'System', 'System.Core') { $null = [Reflection.Assembly]::ReflectionOnlyLoad([Reflection.Assembly]::LoadWithPartialName($n).FullName) }
+        Conferir 'exe: tipos do C# prontos' ((@($asm.GetTypes() | ForEach-Object FullName) | Where-Object { $_ -in 'Tuner.Exe', 'Tuner.Barra', 'Tuner.Monitor', 'Tuner.Visor', 'Tuner.Telinha', 'FirmwareVar' }).Count -eq 6)
+    }
+}
+function Testar-Resolvedor {
+    # Resolvedor: todas as combinacoes de estado, em cada fabricante, com e sem mapa
+    $n0 = 0; $mau = @(); $semTr = @(); $vistas = New-Object 'Collections.Generic.Dictionary[string,int]' ([StringComparer]::Ordinal); $sim = $true, $false; Set-Idioma 'en'
+    foreach ($fab in 'Gigabyte Technology Co., Ltd.', 'ASUSTeK COMPUTER INC.', 'Micro-Star International', 'ASRock', 'MACHINIST') { foreach ($cpu in 'AMD Ryzen', 'Intel Core') { foreach ($pg in $null, $q) {
+                $dr = [pscustomobject]@{ Id = @($fab, 'X', '1', ''); Cpu = $cpu; PkTeste = $false; MemFonte = 'lido do pente'; MemCanais = 2; Vbs = $(if ($cpu -match 'Intel') { 'ativa' } else { 'desativada' }); Hvci = $(if ($cpu -match 'Intel') { 'ativa' } else { 'desativada' }); Virt = $cpu -match 'Intel'; DataBios = (Get-Date).AddYears(-3); Certs = @([pscustomobject]@{ Onde = 'db'; Nome = 'Microsoft X 2011'; Ate = (Get-Date).AddDays(-9) }) }
+                foreach ($u in $sim) { foreach ($gp in $sim) { foreach ($tp in $sim) { foreach ($sb in $sim) { foreach ($ch in 'ok', 'setup', 'falta', 'nao') {
+                                    $cx = @{ Uefi = $u; Gpt = $gp; Tpm2 = $tp; Ligado = $sb; ChavesLidas = $ch -ne 'nao'; SetupMode = $ch -eq 'setup'; Faltando = @(if ($ch -eq 'falta') { 'Windows UEFI CA 2023' }); TemMotor = [bool]$pg; MemAtual = 2666; MemAnunciada = 3200; MemPerfil = ''; MemPerfil2 = 0; SlotsRuins = $true; SemXmp = $false }
+                                    foreach ($pb in Get-Problemas $dr $pg $cx) {
+                                        $n0++; $ps = @($pb.Passos); $quem = "$fab|$u$gp$tp$sb|$ch|$($pb.Id)"; $csm = -1; $conv = -1; $tpm = -1; $blk = -1
+                                        for ($i = 0; $i -lt $ps.Count; $i++) { if ($ps[$i] -match 'CSM' -and $csm -lt 0) { $csm = $i }; if ($ps[$i] -match 'mbr2gpt /convert') { $conv = $i }; if ($ps[$i] -match 'TPM|PTT' -and $tpm -lt 0) { $tpm = $i }; if ($ps[$i] -match 'BitLocker' -and $blk -lt 0) { $blk = $i } }
+                                        if ($csm -ge 0 -and -not ($u -and $gp) -and ($conv -lt 0 -or $csm -lt $conv)) { $mau += "CSM antes da hora: $quem" }
+                                        if ($conv -ge 0 -and ($u -or $gp)) { $mau += "converteu sem precisar: $quem" }
+                                        if ($tpm -ge 0 -and ($blk -lt 0 -or $blk -gt $tpm)) { $mau += "TPM sem avisar do BitLocker: $quem" }
+                                        $sus = -1; $mexe = -1; for ($i = 0; $i -lt $ps.Count; $i++) { if ($ps[$i] -match 'suspenda a prote' -and $sus -lt 0) { $sus = $i }; if ($pb.Id -ne 'memoria' -and $ps[$i] -match '^Procure por .* deixe em|^Abra (Boot|Security|Secure)|mbr2gpt /convert' -and $mexe -lt 0) { $mexe = $i } }
+                                        if ($mexe -ge 0 -and ($sus -lt 0 -or $sus -gt $mexe -or $ps -notcontains 'No fim, confira no Painel de Controle se a proteção do BitLocker voltou a ficar ligada.')) { $mau += "BIOS sem suspender o BitLocker: $quem" }
+                                        if (-not $pg -and ($ps -match '^Procure por .* deixe em') -and -not ($ps -match 'são referência')) { $mau += "nome sem aviso de referencia: $quem" }
+                                        if ($pb.Id -eq 'jogo' -and @($pb.Extras).Count -ne 3) { $mau += "sem IOMMU e VBS: $quem" }
+                                        if (-not $pb.Causa -or ($pb.Estado -eq 'muda' -and -not $ps)) { $mau += "sem resposta: $quem" }
+                                        if ($pb.Id -eq 'jogo' -and $pb.Estado -eq 'ok' -and -not ($u -and $gp -and $tp -and $sb -and $ch -in 'ok', 'nao')) { $mau += "ok falso: $quem" }
+                                        foreach ($tx in @($pb.Titulo, $pb.Causa) + $ps + @($pb.Nao) + @($pb.Itens | ForEach-Object { $_.N }) + @($pb.Extras | ForEach-Object { $_.V }) + @($pb.Notas) + @($pb.Infos | Where-Object { $_.N -notmatch 'Microsoft' } | ForEach-Object { $_.N }) + @($pb.Infos | Where-Object { $_.V -match ' (em|de|até|anos)|dois' } | ForEach-Object { $_.V })) { if ($tx -and -not $vistas.ContainsKey($tx)) { $vistas[$tx] = 1; if ($tx -notmatch '^> ' -and (T $tx) -ceq $tx) { $semTr += $tx } } }
+                                        foreach ($lk in $pb.Links.Values) { if ($lk -notmatch '^https://([a-z0-9-]+\.)*(gigabyte|asus|msi|asrock|microsoft|riotgames|faceit|ea|activision|epicgames|ubisoft|facepunch|gamersclub|steampowered|steamcommunity)\.com(\.br)?/') { $mau += "link estranho: $lk" } }
+                                    }
+                                } } } } }
+            } } }
+    Set-Idioma 'pt'; if ($mau) { $mau | Select-Object -Unique -First 5 | Write-Host }; if ($semTr) { $semTr | Select-Object -Unique -First 12 | Write-Host }
+    Conferir "resolvedor: $n0 respostas, nenhuma perigosa" ($n0 -gt 3000 -and -not $mau)
+    Conferir 'resolvedor: tudo traduzido' (-not $semTr)
+    $ig = { param($h, $vt, $bp) $dr.Hvci = $h; $dr.Virt = $vt; $dr.Cpu = 'AMD Ryzen'; @(Get-Problemas $dr $bp $cx | Where-Object Id -eq 'integridade')[0] }; Set-Idioma 'en'
+    $i1 = & $ig 'desativada' $false $null; $i2 = & $ig 'desativada' $true $null; $i3 = & $ig 'ligada, mas não rodando' $true $null; $i4 = & $ig 'ativa' $true $null; $i5 = & $ig '' $null $null
+    Conferir 'integridade: nunca vira alarme, e so fica certa quando esta rodando' (($i1.Estado, $i2.Estado, $i3.Estado, $i5.Estado | Select-Object -Unique) -eq 'info' -and $i4.Estado -eq 'ok' -and -not $i4.Abrir -and $i2.Abrir)
+    Conferir 'integridade: so manda a BIOS quem esta sem virtualizacao, e com o BitLocker suspenso antes' ("$($i1.Passos)" -match 'suspenda a proteção.*SVM Mode' -and "$($i2.Passos)" -notmatch 'SVM')
+    Conferir 'integridade: avisa do driver incompativel e de como voltar' ("$($i2.Passos)" -match 'incompatíveis' -and "$($i2.Nao)" -match 'tela azul')
+    foreach ($ix in $i1, $i3, $i4, $i5) { foreach ($tx in @($ix.Causa) + $ix.Passos + $ix.Nao + $ix.Notas) { if ($tx -and (T $tx) -ceq $tx) { throw "sem traducao: $tx" } } }; Set-Idioma 'pt'
+    Conferir 'integridade: endereco vizinho, que reinicia o PC, nao existe no codigo' (-not (Get-ChildItem "$Kit\*.ps1" | Where-Object { $_.Name -ne 'testar_kit.ps1' -and [IO.File]::ReadAllText($_.FullName) -match 'coreisolationreboot' }))
+    $semPromessa = [IO.File]::ReadAllText("$Kit\resolvedor.ps1") + [IO.File]::ReadAllText("$Kit\painel.ps1"); Conferir 'resolvedor: nao promete que o jogo abre' ($semPromessa -notmatch '(?i)pront[oa] (para|pro) (o )?(valorant|faceit|jogo)')
+}
+$tmp = Join-Path $env:TEMP "tuner_t$([Guid]::NewGuid().ToString('N').Substring(0,8))"; $null = New-Item -ItemType Directory $tmp
+try {
+    # usados por mais de uma parte
+    $l = [IO.File]::ReadAllLines("$Kit\mock_nvram_b450_chinesa.txt", $Latin1); $q = @(ConvertFrom-ListaBios $l)
+    $ctx = @{ Uefi = $true; Gpt = $true; SetupMode = $true; Faltando = @('x'); Tpm2 = $false; TemMotor = $true }
+    $priv = @((Get-CimInstance Win32_BIOS).SerialNumber, (Get-CimInstance Win32_BaseBoard).SerialNumber, (Get-CimInstance Win32_ComputerSystemProduct).UUID, $env:USERNAME, $env:COMPUTERNAME) + @(Get-CimInstance Win32_NetworkAdapter | ForEach-Object MACAddress) + @(Get-MeuIp) | Where-Object { $_ -and $_.Length -gt 3 -and $_ -notmatch 'Default|filled' }
+    switch ($Parte) { 'tela' { Testar-Tela } 'nerd' { Testar-Nerd } 'resolvedor' { Testar-Resolvedor } 'exe' { Testar-Exe } }
+    if ($Parte -in 'tela', 'nerd', 'resolvedor', 'exe') { Write-Host "`n$script:n testes passaram." -ForegroundColor Green; return }
+
+    foreach ($f in Get-ChildItem "$Kit\*.ps1") { $e = $null; $null = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e); Conferir "sintaxe $($f.Name)" (-not $e) }
+
+    # Chaves
+    $db = [IO.File]::ReadAllBytes("$Kit\chaves\db.bin"); $kek = [IO.File]::ReadAllBytes("$Kit\chaves\KEK.bin")
+    Conferir 'db tem 5 certificados' (@(Get-EslCerts $db).Count -eq 5)
+    Conferir 'KEK tem 2 certificados' (@(Get-EslCerts $kek).Count -eq 2)
+    $der = Get-ChildItem "$Kit\certificados\1_DB\*.der" | ForEach-Object { (New-Object Security.Cryptography.X509Certificates.X509Certificate2 $_.FullName).Thumbprint }
+    Conferir 'db.bin = certificados .der' (-not (Compare-Object $der (Get-EslCerts $db).Thumbprint))
+    Conferir 'db completa: nada falta' (-not (Get-CertsFaltando (Read-Bytes 'chaves/db.bin') $db))
+    Conferir 'placa vazia: faltam 5' (@(Get-CertsFaltando (Read-Bytes 'chaves/db.bin') $null).Count -eq 5)
+    Conferir 'lista truncada e recusada' (Falha { Get-EslCerts $db[0..100] })
+    New-PkAssinada $tmp ([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
+    $c = [Security.Cryptography.Pkcs.SignedCms]::new([Security.Cryptography.Pkcs.ContentInfo]::new([IO.File]::ReadAllBytes("$tmp\PK.assinar")), $true)
+    $c.Decode([IO.File]::ReadAllBytes("$tmp\PK.p7")); $c.CheckSignature($true); Conferir 'PK autoassinada valida' $true
+
+    # Perfis, com a BIOS simulada
+    # So para o teste: troca o "*" de lugar; o resto do arquivo fica igual byte a byte.
+    function Edit-ListaBios([string[]]$linhas, $mudancas) {
+        $n = [string[]]$linhas.Clone()
+        foreach ($m in $mudancas) {
+            $n[$m.De.Linha] = ([regex]'\*(?=\s*\[)').Replace($n[$m.De.Linha], '', 1)
+            $n[$m.Para.Linha] = ([regex]'\[').Replace($n[$m.Para.Linha], '*[', 1)
+        }
+        , $n
+    }
+    Conferir 'mock: 17 opcoes lidas' ($q.Count -eq 17)
+    function Depois($perfil, $c) { $pl = Get-Plano $q $perfil $c; $r = @{}; ConvertFrom-ListaBios (Edit-ListaBios $l $pl.Mudancas) | ForEach-Object { $a = @($_.Opcoes | Where-Object Ativa); if ($_.Opcoes -and $a.Count -ne 1) { throw "$($_.Nome): $($a.Count) opcoes ativas" }; $r[$_.Nome] = $a.Texto }; $r }
+    $j = Depois 'jogos' $ctx
+    Conferir 'jogos muda as 6 opcoes' ($j['CSM Support'] -eq 'Disabled' -and $j['Security Device Support'] -eq 'Enable' -and $j['TPM Device Selection'] -eq 'Firmware TPM' -and $j['Above 4G Decoding'] -eq 'Enabled' -and $j['Re-Size BAR Support'] -eq 'Auto' -and $j['Secure Boot'] -eq 'Enabled')
+    Conferir 'jogos nao toca em outras' ($j['Erase fTPM NV for factory reset'] -eq 'Enabled' -and $j['Secure Boot Mode'] -eq 'Custom' -and $j['SVM Mode'] -eq 'Disabled')
+    Conferir 'MBR bloqueia jogos' ([bool](Get-Plano $q 'jogos' ($ctx + @{} | ForEach-Object { $x = $_.Clone(); $x.Gpt = $false; $x })).Bloqueio)
+    $x = $ctx.Clone(); $x.SetupMode = $false; Conferir 'chaves incompletas travadas bloqueiam jogos' ([bool](Get-Plano $q 'jogos' $x).Bloqueio)
+    $x = $ctx.Clone(); $x.Tpm2 = $true; Conferir 'TPM que ja funciona nao e trocado' ((Depois 'jogos' $x)['TPM Device Selection'] -eq 'Discrete TPM')
+    $x = $ctx.Clone(); $x.TemMotor = $false; Conferir 'sem mapa: jogos ainda instala chaves' ((Get-Plano @() 'jogos' $x).Chaves); Conferir 'sem mapa: xmp bloqueado' ([bool](Get-Plano @() 'xmp' $x).Bloqueio)
+    $r = Depois 'xmp' $ctx; Conferir 'xmp: Profile 1, sem forcar frequencia' ($r['Load XMP Setting'] -eq 'XMP Profile 1' -and $r['Memory Clock Speed'] -eq 'Auto')
+    Conferir 'xmp duplicado nao e alterado' (-not (Get-Plano ($q + $q) 'xmp' $ctx).Mudancas)
+    $r = Depois 'cftv' $ctx; Conferir 'cftv' ($r['Restore AC Power Loss'] -eq 'Power On' -and $r['ErP Ready'] -eq 'Disabled' -and $r['Wake on LAN'] -eq 'Enabled')
+    $r = Depois 'virtual' $ctx; Conferir 'virtual' ($r['SVM Mode'] -eq 'Enabled' -and $r['IOMMU'] -eq 'Enabled')
+
+    if ($Parte -eq 'tudo') { Testar-Tela }
+
+    # Diagnostico real deste PC e relatorio
+    $sv = @{ U = $env:USERNAME; C = $env:COMPUTERNAME; P = $env:USERPROFILE }; $env:USERNAME = 'fulano'; $env:COMPUTERNAME = 'PC-DA-SALA'; $env:USERPROFILE = 'C:\Users\fulano'
+    try { $Gravando = $false; $g0 = T "Salvo em C:\Users\fulano\Documents\x.txt"; $Gravando = $true; $g1 = (T "Seus arquivos ficam em:`nC:\Users\fulano\OneDrive\Dados"), (T 'fulano no PC-DA-SALA'), (Cobrir 'C:\Users\fulano'), (T 'Na unidade C:, clique em Suspender proteção.'), (T 'fulanopolis') } finally { $Gravando = $false; $env:USERNAME = $sv.U; $env:COMPUTERNAME = $sv.C; $env:USERPROFILE = $sv.P }
+    Conferir 'gravacao: caminho, usuario e nome do PC somem, e o resto fica' ($g0.Contains('fulano') -and ($g1 -join '|') -eq "Seus arquivos ficam em:`n$Bolinhas\Dados|$Bolinhas no $Bolinhas|$Bolinhas\$Bolinhas|Na unidade C:, clique em Suspender proteção.|fulanopolis")
+    $tl = @((1920, 1080, 144, 240), (1920, 1080, 143, 144), (2560, 1440, 60, 75) | ForEach-Object { ConvertTo-Tela $_ }); Conferir 'tela: acusa so quando sobra frequencia de verdade' (($tl.Baixo -join ',') -eq 'True,False,True' -and (Get-TextoTela $tl[0]) -eq '1920 x 1080, 144 Hz (aceita até 240 Hz)' -and (Get-TextoTela $tl[1]) -eq '1920 x 1080, 143 Hz')
+    $mi = @(Get-MeuIp); Conferir 'rede: IP valido ou nada, e nunca o do proprio PC' ($mi.Count -le 1 -and (-not $mi -or ($mi[0] -match '^\d{1,3}(\.\d{1,3}){3}$' -and $mi[0] -ne '127.0.0.1')))
+    $vf = { param($n, $dev, $ram) [pscustomobject]@{ Name = $n; PNPDeviceID = "PCI\VEN_1002&DEV_$dev&SUBSYS_1\3&1"; AdapterRAM = [uint32]$ram } }; $ck = [pscustomobject]@{ MatchingDeviceId = 'PCI\VEN_1002&DEV_7340&REV_C5'; 'HardwareInformation.qwMemorySize' = 8573157376 }
+    Conferir 'video: placa de 8 GB nao aparece com 4' ((Get-NomeGpu (& $vf 'RX 5500 XT' '7340' 4293918720) @($ck)) -eq 'RX 5500 XT, 8 GB')
+    Conferir 'video: sem o valor do driver, so confia abaixo de 4 GB' ((Get-NomeGpu (& $vf 'RX 550' '699F' 2147483648) @($ck)) -eq 'RX 550, 2 GB' -and (Get-NomeGpu (& $vf 'X' '1111' 4293918720) @($ck)) -eq 'X')
+    Conferir 'video: integrado e nome que ja diz os gigas' ((Get-NomeGpu (& $vf 'Radeon Graphics' '1638' 536870912) @()) -eq 'Radeon Graphics' -and (Get-NomeGpu (& $vf 'GTX 1060 6GB' '7340' 4293918720) @($ck)) -eq 'GTX 1060 6GB')
+    $d = Get-Diagnostico; Conferir 'diagnostico real preenchido' ($d.Placa -and $d.Bios -and $d.Cpu -and $d.Memoria -match '^\d+ GB' -and $d.Gpu)
+    $rel = New-Relatorio $d $q $true
+$lst = New-ListaOpcoes $d $q $true
+    Conferir 'relatorio: resumo curto e lista separada' ($rel.Contains($d.Cpu) -and $rel.Contains('SIMULAÇÃO') -and -not $rel.Contains('CSM Support = Enabled') -and $lst.Contains('CSM Support = Enabled') -and $lst.Contains($d.Id[1]))
+    $dl = Get-Diagnostico; $dl.Manual = [pscustomobject]@{ Placa = ''; Memoria = 'MARCA-X'; Velocidade = ''; Outros = 'SEGREDO' }; $rl = New-Relatorio $dl $q $true; Conferir 'relatorio: Outros detalhes fica de fora' ($rl.Contains('MARCA-X') -and -not $rl.Contains('SEGREDO'))
+    Conferir 'relatorio: identificacao e perfis antes do hardware' ($rel.IndexOf('Identificação para o mapa') -lt $rel.IndexOf('[HARDWARE]') -and $rel.IndexOf('[OPÇÕES DOS PERFIS]') -lt $rel.IndexOf('[HARDWARE]'))
+    Conferir 'relatorio sem dados pessoais' (-not ($priv | Where-Object { $rel -match "\b$([regex]::Escape($_))\b" }))
+
+    # Memoria: velocidade anunciada e XMP ligado que nao entrou
+    $casos = @{ 'DDR4 3200' = 3200; 'CMK16GX4M2B3200C16' = 3200; 'F4-3600C18-8GVK' = 3600; 'KF432C16BB/8' = 3200; 'HX426C16FB3/8' = 2666; 'AX4U320038G16A' = 3200; 'BL8G32C16U4B.8FE' = 3200; 'M378A1K43CB2-CTD' = $null; '' = $null }
+    Conferir 'memoria: velocidade pelo codigo da peca' (-not ($casos.Keys | Where-Object { (Get-VelocidadeAnunciada $_) -ne $casos[$_] }))
+    $lig = @([pscustomobject]@{ Nome = 'Extreme Memory Profile(X.M.P.)'; Opcoes = @([pscustomobject]@{ Ativa = $false; Texto = 'Disabled' }, [pscustomobject]@{ Ativa = $true; Texto = 'Profile1' }) })
+    $sl = { param($a, $b) @([pscustomobject]@{ DeviceLocator = $a }, [pscustomobject]@{ DeviceLocator = $b }) }
+    Conferir 'memoria: slots A1+B1 apontados' ((Test-SlotsRuins (& $sl 'DIMM 0' 'DIMM 0') 4) -and (Test-SlotsRuins (& $sl 'DIMM_A1' 'DIMM_B1') 4))
+    Conferir 'memoria: slots certos ou placa de 2 slots nao avisam' (-not (Test-SlotsRuins (& $sl 'DIMM 1' 'DIMM 1') 4) -and -not (Test-SlotsRuins (& $sl 'DIMM_A2' 'DIMM_B2') 4) -and -not (Test-SlotsRuins (& $sl 'DIMM 0' 'DIMM 0') 2))
+    # msconfig, enderecos, tecla e nota
+    $bc = ConvertFrom-Bcd 'identifier              {current}', 'numproc                 12', 'recoveryenabled         Yes'; Conferir 'msconfig: le o limite, e a falta dele' ($bc.Processadores -eq 12 -and -not $bc.Memoria -and (ConvertFrom-Bcd 'identifier {current}').Processadores -eq 0 -and (ConvertFrom-Bcd 'truncatememory          0x100000000').Memoria)
+    Conferir 'enderecos: abre so https da lista' (-not ('https://www.gigabyte.com/x', 'https://github.com/Noturno30/darzek/releases', 'https://www.google.com/search?q=x', 'https://support.riotgames.com/', 'ms-settings:powersleep', 'ms-settings:display-advanced' | Where-Object { -not (Test-SiteConfiavel $_) }) -and -not ('http://github.com', 'https://github.com.golpe.com', 'https://golpegithub.com', 'https://github.com@golpe.com', 'https://github.com:8443/', 'https://github.com/outro/x', 'https://github.com/Noturno30x', 'https://sites.google.com/x', 'https://steamcommunity.com/id/x', 'file:///c:/x', 'https://github.com/" & calc', 'ms-settings:outra', '', 'javascript:1' | Where-Object { Test-SiteConfiavel $_ }))
+    $src = -join (Get-ChildItem "$Kit\*.ps1" | Where-Object Name -notin 'testar_kit.ps1' | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }); $links = @([regex]::Matches($src, "'(https://[^'`$ ]+)'") | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notlike 'https://api.*' -and $_ -notmatch '=$' } | Select-Object -Unique)
+    Conferir 'enderecos: todo link do programa esta na lista' ($links.Count -gt 10 -and (Test-SiteConfiavel "$($Formulario.Url)/viewform?x=1") -and -not ($links | Where-Object { $_ -ne $Formulario.Url } | Where-Object { -not (Test-SiteConfiavel $_) }))
+    $tk = { param($m, $nb) (Get-Tecla ([pscustomobject]@{ Marca = $m; Notebook = $nb; Id = @('Gigabyte Technology') })).M }; Conferir 'tecla: placa e notebook da mesma marca sao diferentes' ((& $tk 'ASUSTeK COMPUTER INC.' $false) -eq 'F8' -and (& $tk 'ASUSTeK COMPUTER INC.' $true) -eq 'Esc' -and (& $tk 'To be filled by O.E.M.' $false) -eq 'F12' -and (& $tk 'HP' $true) -eq 'Esc, F9')
+    $dn = [pscustomobject]@{ Slots = (Get-SituacaoSlots @('A1', 'B1') 4) }; $cn = @{ Uefi = $true; Gpt = $true; Ligado = $true; ChavesLidas = $true; Faltando = @(); Tpm2 = $true; MemAtual = 3200; MemAnunciada = 3200 }; $pq = @([pscustomobject]@{ Id = 'registro'; Estado = 'ok'; Grupo = 'registro' }, [pscustomobject]@{ Id = 'nucleos'; Estado = 'ok'; Grupo = '' })
+    $n1 = @(Get-Nota $dn $cn $pq ''); $n2 = @(Get-Nota $dn $cn $pq 'A1,B1'); $n3 = @(Get-Nota $dn $cn @([pscustomobject]@{ Id = 'registro'; Estado = 'nao'; Grupo = 'registro' }) '')
+    Conferir 'nota: conta certo, aceita o que a pessoa aprovou e nao conta o que nao leu' (@($n1 | Where-Object Ok).Count -eq 9 -and $n1.Count -eq 12 -and @($n2 | Where-Object Ok).Count -eq 10 -and @($n3 | Where-Object { $null -eq $_.Ok }).Count -eq 6)
+    $dt = Get-Diagnostico; $ct = @{ Uefi = $true; Gpt = $true; Ligado = $true; ChavesLidas = $true; Faltando = @(); Tpm2 = $true }; $pt = { param($t) $dt.Telas = @($t | ForEach-Object { ConvertTo-Tela $_ }); @(Get-Problemas $dt @() $ct) | Where-Object Id -eq 'tela' }; $t1 = & $pt @(, (1920, 1080, 144, 240)); $dt1 = @(Get-Nota $dt $ct @($t1) '') + @(Get-Nota $dt $ct @($t1) '' '240') | Where-Object Id -eq 'tela'; $t2 = & $pt @(, (1920, 1080, 60, 60))
+    Conferir 'tela: ensina a trocar, aceita a escolha da pessoa e cala no maximo' ($t1.Estado -eq 'info' -and $t1.Abrir -eq 'ms-settings:display-advanced' -and ($t1.Passos -join ' ') -match '240 Hz' -and ($dt1.Ok -join ',') -eq 'False,True' -and $t2.Estado -eq 'ok' -and -not $t2.Abrir -and -not (& $pt @()))
+    # Saude: cada situacao vira o item certo
+    $hs = { param($tipos, $temas = @{}) $tm = @{ disco = @(); placa = @(); video = @(); memoria = @(); cheia = @(); calor = @() }; foreach ($k in $temas.Keys) { $tm[$k] = $temas[$k] }; [pscustomobject]@{ Dias = 30; Leu = $true; Quedas = @($tipos | ForEach-Object { [pscustomobject]@{ Quando = (Get-Date).AddDays(-2); Tipo = $_; Codigo = [uint32]0x1A; Cedo = $false } }); Temas = [pscustomobject]$tm; Programas = @() } }
+    $id1 = { param($h) (@(Get-ProblemasSaude $h $null) | ForEach-Object { "$($_.Id):$($_.Estado)" }) -join ' ' }; $ev = { param($i, $n = 1) @(1..$n | ForEach-Object { [pscustomobject]@{ Quando = (Get-Date); Id = $i } }) }
+    Conferir 'saude: PC sem nada anotado esta bem' ((& $id1 (& $hs @())) -eq 'registro:ok')
+    Conferir 'saude: queda pede atencao, desligamento cortado so avisa' ((& $id1 (& $hs @('queda'))) -eq 'desliga:muda' -and (& $id1 (& $hs @('desligando'))) -eq 'registro:ok desligando:info')
+    Conferir 'saude: tela azul e disco' ((& $id1 (& $hs @('azul') @{ disco = (& $ev 7 3) })) -eq 'azul:muda disco:muda' -and (Get-ProblemasSaude (& $hs @('azul')) $null).Causa -match 'memória')
+    Conferir 'saude: erro PCIe corrigido nao assusta, erro serio sim' ((& $id1 (& $hs @() @{ placa = (& $ev 17 3) })) -eq 'placa:info' -and (& $id1 (& $hs @() @{ placa = (& $ev 18) })) -eq 'placa:muda')
+    Conferir 'saude: um erro de disco so avisa, corrupcao pede atencao' ((& $id1 (& $hs @() @{ disco = (& $ev 153) })) -eq 'disco:info' -and (& $id1 (& $hs @() @{ disco = (& $ev 55) })) -eq 'disco:muda' -and (& $id1 (& $hs @() @{ placa = (& $ev 17 40) })) -eq 'placa:info')
+    Conferir 'saude: bateria que acaba dormindo nao acusa a fonte' ((& $id1 (& $hs @('sono'))) -eq 'registro:ok sono:info')
+    $ho = & $hs @('azul'); $ho.Quedas[0].Codigo = [uint32]3221226010; Conferir 'saude: codigo de tela azul grande nao quebra' ((Get-ProblemasSaude $ho $null).Infos[0].N -eq '0xC000021A')
+    $hc = & $hs @('queda', 'queda'); foreach ($x in $hc.Quedas) { $x.Cedo = $true }; Conferir 'saude: desligar logo depois de ligar nao assusta' ((& $id1 $hc) -eq 'desliga:info')
+    $hf = & $hs @('azul'); $hf.Leu = $false; $hf | Add-Member Faltou @('discos'); Conferir 'saude: uma parte que falha nao esconde o que foi lido' ((& $id1 $hf) -eq 'registro:nao azul:muda' -and (Get-ProblemasSaude $hf $null)[0].Infos[0].V -eq (T 'discos'))
+    $nf = @(Get-Nota $dn $cn (@($pq[1]) + @(Get-ProblemasSaude $hf $null)) ''); Conferir 'nota: problema achado conta mesmo com leitura incompleta' (($nf | Where-Object Nome -eq 'Estabilidade').Ok -eq $false -and $null -eq ($nf | Where-Object Nome -eq 'Discos').Ok)
+    & { function Get-Eventos([hashtable]$filtro, [int]$max) { if ($filtro.ProviderName -eq 'disk') { throw 'negado' } }; $hg = Get-Saude 5; Conferir 'saude: falha de um tema fica anotada, e os outros seguem' (-not $hg.Leu -and "$($hg.Faltou)" -eq 'discos' -and $hg.Temas.Contains('placa')) }
+    # Pacotes para jogos e programas: tudo com um winget de mentira. Nada e instalado.
+    $vc = { param($id, $l) Get-EstadoPacote ($Pacotes | Where-Object Id -eq $id) @(Get-PartesPacote ($Pacotes | Where-Object Id -eq $id) $l) $null }; $pg = { param($n, $v) [pscustomobject]@{ DisplayName = $n; DisplayVersion = $v } }
+    $e1 = & $vc 'vc2005' @(& $pg 'Microsoft Visual C++ 2005 Redistributable (x64)' '8.0.61000'); $e2 = & $vc 'vc2013' @((& $pg 'Microsoft Visual C++ 2013 Redistributable (x64) - 12.0.30501' '12.0.30501.0'), (& $pg 'Microsoft Visual C++ 2013 Redistributable (x86) - 12.0.40664' '12.0.40664.0'), (& $pg 'Microsoft Visual C++ 2013 x64 Minimum Runtime - 12.0.21005' '12.0.21005')); $e3 = & $vc 'vc2010' @((& $pg 'Microsoft Visual C++ 2010  x64 Redistributable - 10.0.40219' '10.0.40219'), (& $pg 'Microsoft Visual C++ 2010  x86 Redistributable - 10.0.40219' '10.0.40219')); $e4 = & $vc 'vc2012' @()
+    Conferir 'pacotes: 64 bits nao conta como 32, e falta so a metade' ($e1.Estado -eq 'falta' -and $e1.Metade -and "$($e1.Faltam)" -eq 'x86'); Conferir 'pacotes: atualiza so a parte velha, e as partes internas nao contam' ($e2.Estado -eq 'velho' -and "$($e2.Velhas)" -eq 'x64' -and (Get-TamanhoAcao $e2 'atualizar') -eq 7)
+    Conferir 'pacotes: em dia e ausente' ($e3.Estado -eq 'ok' -and $e4.Estado -eq 'falta' -and -not $e4.Metade -and (Get-TamanhoAcao $e4 'instalar') -eq 14 -and (Get-TamanhoAcao $e3 'reparar') -eq 20)
+    $pn1 = Get-EstadoPacote @{ Id = 'vc14'; Winget = 'x' } @(@{ Arq = 'x64'; Versao = [version]'14.51.36247.0' }) '14.52.37029.0'; $pn2 = Get-EstadoPacote @{ Id = 'vc14'; Winget = 'x' } @(@{ Arq = 'x64'; Versao = [version]'14.52.37029.0' }) ''; Conferir 'pacotes: versao nova do winget muda o estado' ($pn1.Estado -eq 'velho' -and $pn1.Nova -eq '14.52.37029.0' -and $pn2.Estado -eq 'ok')
+    $lw = "Nome                 ID                        Vers$([char]0xE3)o         Dispon$([char]0xED)vel`r`n------------------------------------------------------------`r`nWinRAR 7.23 (64-bit) RARLab.WinRAR             7.23.0         7.30.0`r`nUbisoft Connect      Ubisoft.Connect           < 175.4.0.1    175.4.0.1`r`nVisual C++ (x64)     Microsoft.VCRedist.2015+.x64 14.51.36247.0 14.52.37029.0  winget`r`nCortado              Empresa.Nome$([char]0x2026) 1.0 2.0`r`n3 atualiza$([char]0xE7)$([char]0xF5)es dispon$([char]0xED)veis.`r`n`r`nNome  ID  V  D`r`n------------------`r`nFixo Outra.Coisa 1.0 2.0"
+    $pl = @(ConvertFrom-ListaWinget $lw); Conferir 'programas: le a tabela em outro idioma, ignora o cortado e a segunda lista' (($pl.Id -join ',') -eq 'RARLab.WinRAR,Ubisoft.Connect,Microsoft.VCRedist.2015+.x64' -and $pl[0].Nome -eq 'WinRAR 7.23 (64-bit)' -and $pl[1].Versao -eq '< 175.4.0.1' -and $pl[2].Nova -eq '14.52.37029.0'); Conferir 'programas: texto sem tabela nao inventa' (-not @(ConvertFrom-ListaWinget "Nenhum pacote.`r`nFim"))
+    $wf = "$tmp\winget falso.cmd"; [IO.File]::WriteAllText($wf, "@echo off`r`n>>`"%~dp0chamadas.txt`" echo %*`r`nif `"%1`"==`"repair`" exit /b 5`r`nif `"%3`"==`"Microsoft.VCRedist.2005.x86`" exit /b 3010`r`nif `"%3`"==`"Quebra.Aqui`" exit /b 1603`r`nexit /b 0`r`n"); $lerCh = { @([IO.File]::ReadAllLines("$tmp\chamadas.txt")); [IO.File]::Delete("$tmp\chamadas.txt") }
+    $r1 = Invoke-Pacote $e4 'instalar' $wf; $c1 = & $lerCh; Conferir 'pacotes: instala 32 e 64 bits, calado e so da fonte winget' ($r1.Ok -and $c1.Count -eq 2 -and $c1[0] -match '^install --id Microsoft\.VCRedist\.2012\.x86 -e --source winget --silent' -and $c1[1] -match '2012\.x64')
+    $r2 = Invoke-Pacote $e3 'reparar' $wf; $c2 = & $lerCh; Conferir 'pacotes: sem reparo, instala por cima e nunca remove' ($r2.Ok -and $c2.Count -eq 4 -and $c2[0] -match '^repair' -and $c2[1] -match '^install .*--force' -and -not ($c2 -match 'uninstall'))
+    $r3 = Invoke-Pacote $e1 'instalar' $wf; $null = & $lerCh; Conferir 'pacotes: avisa que precisa reiniciar' ($r3.Ok -and $r3.Reinicia)
+    $r4 = Invoke-Pacote $pl[0] 'atualizar' $wf; $c4 = @(& $lerCh); $pl[0].Winget = 'Quebra.Aqui'; $r5 = Invoke-Pacote $pl[0] 'atualizar' $wf; $null = & $lerCh; Conferir 'programas: atualiza pelo Id exato e conta a falha' ($r4.Ok -and $c4.Count -eq 1 -and $c4[0] -match '^upgrade --id RARLab\.WinRAR -e' -and -not $r5.Ok -and $r5.Codigo -eq '1603')
+    $kn = ConvertFrom-Codigo -1978335189; Conferir 'programas: "nao se aplica" nao conta como atualizado' ($kn.Ok -and $kn.Nada -and -not (ConvertFrom-Codigo 0).Nada -and (ConvertFrom-Codigo -1978335107).Codigo -eq '0x8A15007D')
+    # o winget falso recusa o administrador na primeira vez; a segunda vem pela area de trabalho. Sem area de trabalho (servidor de testes), so confere que nao trava.
+    $wc = "$tmp\conta falsa.cmd"; [IO.File]::WriteAllText($wc, "@echo off`r`nif exist `"%~dp0ja.txt`" exit /b 0`r`necho x>`"%~dp0ja.txt`"`r`nexit /b -1978335107`r`n"); $pc1 = [pscustomobject]@{ Id = 'A.B'; Winget = 'A.B'; Nome = 'A'; Todas = @(''); Velhas = @(''); Faltam = @() }
+    $rp = [RunspaceFactory]::CreateRunspace(); $rp.Open(); $ps1 = [PowerShell]::Create(); $ps1.Runspace = $rp; $null = $ps1.AddScript('param($k, $w, $p) . "$k\idiomas.ps1"; Set-Idioma pt; . "$k\tuner_core.ps1"; Invoke-Pacote $p "atualizar" $w').AddArgument($Kit).AddArgument($wc).AddArgument($pc1); $rc = @($ps1.Invoke())[-1]; $ps1.Dispose(); $rp.Dispose()
+    Conferir 'programas: instalado so para a conta atualiza sem administrador' ($rc.Ok -or $rc.Codigo -eq '0x8A15007D')
+    $pf = New-PastaFechada $tmp; $ac = [IO.Directory]::GetAccessControl($pf).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]); Conferir 'pacotes: a pasta do download so aceita administradores e o sistema' ($ac.Count -eq 2 -and -not ($ac | Where-Object { $_.IdentityReference.Value -notin 'S-1-5-18', 'S-1-5-32-544' -or $_.IsInherited })); $null = & "$env:SystemRoot\System32\icacls.exe" $pf /reset
+    Conferir 'pacotes: so aceita arquivo com assinatura da Microsoft' ((Test-AssinaMicrosoft "$env:SystemRoot\System32\notepad.exe") -and -not (Test-AssinaMicrosoft $wf)); Conferir 'pacotes: DirectX so do site da Microsoft' ($UrlDirectX -match '^https://download\.microsoft\.com/')
+
+    # Upgrade: banco so com pagina oficial, e contas certas
+    $bn = Get-Banco; Conferir 'upgrade: banco inteiro, com link oficial e data' ($bn.placas.Count -ge 30 -and $bn.processadores.Count -ge 8 -and (Format-DataLonga $bn.conferido) -and -not (@($bn.placas) + @($bn.processadores) | Where-Object { -not (Test-SiteConfiavel $_.link) -or $_.link -notmatch '^https://www\.(amd|nvidia|intel)\.com/' }) -and -not ($bn.placas | Where-Object { $_.watts -lt 50 -or ($_.fonte -and ($_.fonte -lt $_.watts -or $_.fonte -lt 300)) -or (-not $_.fonte -and $_.marca -ne 'Intel') }) -and @($bn.placas.nome | Select-Object -Unique).Count -eq $bn.placas.Count)
+    $px = $bn.placas | Where-Object nome -eq 'Radeon RX 9070 XT'; Conferir 'upgrade: fonte fraca, no limite, com folga e sem fonte' ((@(500, 749, 750, 824, 825, 0 | ForEach-Object { (Get-ContaFonte $px $null $_).Tom }) -join ',') -eq 'erro,erro,muda,muda,ok,' -and $null -eq (Get-ContaFonte $null $null 500))
+    $pc = @{}; foreach ($x in $bn.processadores) { $pc[$x.nome] = $x }; $m56 = Get-DoBanco $bn.processadores 'AMD Ryzen 5 5600 6-Core Processor'
+    $c1 = Get-ContaFonte $px $m56 0; $c2 = Get-ContaFonte ($bn.placas | Where-Object nome -eq 'GeForce RTX 4090') $pc['Ryzen 9 9950X'] 850; Conferir 'upgrade: a conta soma o processador, e a fabricante e o minimo' ("$($c1.Soma) $($c1.Pede) $($c2.Soma) $($c2.Pede) $($c2.Tom)" -eq '467 750 755 1000 erro')
+    $m55 = Get-DoBanco $bn.placas_antigas 'AMD Radeon RX 5500 XT'; $cx = { param($n, $e) $z = Get-ContaFonte $m55 $pc[$n] 500 $e; "$($z.Soma):$($z.Tom)" }
+    Conferir 'upgrade: a cor do processador vale tambem com a placa que o PC ja tem, e os extras entram na conta' ($m55.watts -eq 130 -and $m55.fonte -eq 450 -and (& $cx 'Ryzen 5 5600X' 0) -eq '293:ok' -and (& $cx 'Ryzen 7 5800X3D' 0) -eq '347:muda' -and (& $cx 'Ryzen 7 5800X3D' 30) -eq '377:muda' -and (& $cx 'Ryzen 9 9950X' 30) -eq '465:erro')
+    Conferir 'upgrade: placas antigas so da fabricante, sem repetir as novas' ($bn.placas_antigas.Count -ge 40 -and -not ($bn.placas_antigas | Where-Object { ($_.fonte -and $_.fonte -le $_.watts) -or $_.link -notmatch '^https://www\.(amd|nvidia)\.com/' -or $_.nome -in $bn.placas.nome }) -and @($bn.placas_antigas.nome | Select-Object -Unique).Count -eq $bn.placas_antigas.Count)
+    Conferir 'upgrade: acha a peca do PC sem confundir com a parecida' ($m56.nome -eq 'Ryzen 5 5600' -and (Get-DoBanco $bn.processadores 'AMD Ryzen 7 5700X3D 8-Core Processor').nome -eq 'Ryzen 7 5700X3D' -and (Get-DoBanco $bn.placas 'NVIDIA GeForce RTX 3060 Ti').nome -eq 'GeForce RTX 3060 Ti' -and -not (Get-DoBanco $bn.placas 'AMD Radeon RX 5500 XT') -and -not (Get-DoBanco $bn.processadores 'Intel(R) Core(TM) i5-2400 CPU'))
+    Conferir 'upgrade: chipset separa o que serve' ((Get-Chipset 'B550M AORUS ELITE') -eq 'B550' -and -not (Get-Chipset 'PLACA SEM NOME') -and (Get-AceitaCpu $bn 'B550' $pc['Ryzen 5 3400G']) -eq 0 -and (Get-AceitaCpu $bn 'B550' $pc['Ryzen 5 3600']) -eq 1 -and (Get-AceitaCpu $bn 'X370' $pc['Ryzen 7 5800X']) -eq 2 -and (Get-AceitaCpu $bn '' $pc['Ryzen 5 1600']) -eq 1)
+    $tds = @($bn.processadores) + @($bn.processadores_antigos); Conferir 'banco: 340 processadores ou mais, das duas marcas, sem repetir e com tudo preenchido' ($tds.Count -ge 340 -and @($tds.nome | Select-Object -Unique).Count -eq $tds.Count -and -not ($tds | Where-Object { $_.marca -notin 'AMD', 'Intel' -or $_.threads -lt $_.nucleos -or ($_.ghz -lt 2 -and $_.nome -ne 'Athlon 3000G') -or $_.ghz -gt 6.5 -or $_.tdp -lt 35 -or $_.tdp -gt 200 -or $_.l3 -lt 2 -or -not $_.mem -or ($_.pico -and $_.pico -le $_.tdp) }) -and -not ($bn.processadores | Where-Object { $_.soquete -notin $bn.soquetes.PSObject.Properties.Name }))
+    Conferir 'banco: todo processador a venda tem ao menos um chipset que aceita' (-not ($bn.processadores | Where-Object { $c0 = $_; $c0.linha -ne 'Athlon' -and -not ($bn.soquetes.($c0.soquete) | Where-Object { Get-AceitaCpu $bn $_ $c0 }) }))
+    Conferir 'banco: acha a peca pelo nome que o Windows da' ((Get-DoBanco $tds '12th Gen Intel(R) Core(TM) i5-12400F').nome -eq 'Core i5-12400F' -and (Get-DoBanco $tds 'Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz').nome -eq 'Core i7-9700K' -and (Get-DoBanco $tds 'Intel(R) Core(TM) Ultra 7 265K').nome -eq 'Core Ultra 7 265K' -and (Get-DoBanco $tds 'Intel(R) Core(TM) i5-12400').nome -eq 'Core i5-12400' -and (Get-DoBanco $bn.placas 'Intel(R) Arc(TM) A770 Graphics').nome -eq 'Arc A770 16 GB' -and (Get-DoBanco $bn.placas 'Intel(R) Arc(TM) B580 Graphics').nome -eq 'Arc B580')
+    $ic = @{}; foreach ($x in $bn.processadores) { $ic[$x.nome] = $x }; Conferir 'banco: chipsets Intel e AM5' (((@('Z790', 'Core i9-14900K'), @('B660', 'Core i5-13400F'), @('Z790', 'Core i5-12400'), @('B460', 'Core i5-11400F'), @('B860', 'Core i5-14400'), @('B650', 'Ryzen 7 9800X3D'), @('B850', 'Ryzen 7 9800X3D'), @('B550', 'Ryzen 7 9800X3D') | ForEach-Object { Get-AceitaCpu $bn $_[0] $ic[$_[1]] }) -join '') -eq '33100310' -and (Get-Chipset 'ROG STRIX Z790-E GAMING') -eq 'Z790' -and (Get-Chipset 'B650E AORUS') -eq 'B650E' -and (Get-Chipset 'PRO B760M-A') -eq 'B760' -and (Get-Chipset 'H610M') -eq 'H610')
+    Conferir 'banco: video proprio' (((@('Core i5-12400F', 'Core i5-12400', 'Core Ultra 5 250KF Plus', 'Ryzen 5 5600', 'Ryzen 5 5600G', 'Ryzen 5 5600GT', 'Ryzen 5 7500F', 'Ryzen 7 9800X3D') | ForEach-Object { [int](Test-TemVideo $ic[$_]) }) -join '') -eq '01001101')
+    $ga = $bn.placas | Where-Object nome -eq 'Arc A380'; $k1 = Get-ContaFonte $ga $null 400; $k2 = Get-ContaFonte $ga $ic['Core i9-14900K'] 650; Conferir 'banco: conta com o pico da Intel, e placa sem fonte minima' ("$($k1.Pede) $($k1.Tom) $($k2.Cpu) $($k2.Soma) $($k2.Pede) $($k2.Tom)" -eq '400 muda 253 403 550 ok')
+    Conferir 'banco: na Intel, menos clock ou menos nucleos P nao e upgrade' ((Get-Troca $ic['Core i5-13400'] $ic['Core i5-12600K'])[0] -eq 'downgrade' -and (Get-Troca $ic['Core i7-13700K'] $ic['Core i5-12600K'])[0] -eq 'upgrade')
+
+    Conferir 'banco: placas-mae com ficha completa, chipset conhecido e link oficial' ($bn.placas_mae.Count -ge 300 -and @($bn.placas_mae.nome | Select-Object -Unique).Count -eq $bn.placas_mae.Count -and -not ($bn.placas_mae | Where-Object { $_.formato -notin $Tamanhos -or $_.chipset -notin @($bn.soquetes.PSObject.Properties.Value | ForEach-Object { $_ }) -or $_.m2 -gt 9 -or $_.sata -gt 8 -or $_.mem -notmatch '^DDR[45]$' -or -not (Test-SiteConfiavel $_.link) }))
+    $mm = [pscustomobject]@{ nome = 'X'; formato = 'ATX'; m2 = 2; sata = 4; slots = 2; max = 64; mem = 'DDR5'; divide = 1 }; $mo = { param($h) $z = @{ Cpu = $null; Chip = ''; Mae = $mm; Placa = $null; Marca = 'AMD'; Pentes = 2; Gb = 16; Vel = 5600; Water = 'nao'; Nvme = 1; Ssd = 0; Hds = 0; Gab = '' }; foreach ($q in $h.Keys) { $z[$q] = $h[$q] }; @(Get-AvisosMontagem $bn $z 'DDR5' 'ATX' | ForEach-Object { $_[0] }) -join ',' }
+    Conferir 'banco: toda placa de video tem a memoria, e o nome mostra os GB uma vez so' (-not (@($bn.placas) + @($bn.placas_antigas) | Where-Object { "$($_.gb)" -notmatch '^\d+(/\d+)?$' -or -not $_.ordem }) -and (Get-NomeVideo ($bn.placas | Where-Object nome -eq 'Radeon RX 9060 XT 16 GB')) -eq 'Radeon RX 9060 XT (16 GB)' -and (Get-NomeVideo ($bn.placas | Where-Object nome -eq 'GeForce RTX 5060 Ti')) -match '\(8 \w+ 16 GB\)$'); Conferir 'atualizar programas: so abre os atualizadores certos' ((Test-SiteConfiavel 'ms-settings:windowsupdate') -and (Test-SiteConfiavel 'ms-windows-store://downloadsandupdates') -and -not (Test-SiteConfiavel 'ms-windows-store://pdp') -and (Test-SiteConfiavel 'https://www.nvidia.com/en-us/drivers/'))
+    Conferir 'menu: a ordem da pessoa vale, e item novo vem depois' (((Get-OrdemMenu @('A', 'B', 'C', 'D') @('C', 'A', 'Velho', 'C')) -join '') -eq 'CABD' -and ((Get-OrdemMenu @('A', 'B') @()) -join '') -eq 'AB')
+    $f1 = ConvertFrom-FichaWinget "Found X [A.X]`r`nVersion: 1`r`nPublisher: Deno Land Inc.`r`nDescription: Deno is simple.`r`nHomepage: https://x`r`nRelease Notes:`r`n  - nada"; $f2 = ConvertFrom-FichaWinget "Achei X`nVers$([char]0xE3)o: 1`nFornecedor: win.rar GmbH`nDescri$([char]0xE7)$([char]0xE3)o:`n  - Um.`n  - Dois.`nP$([char]0xE1)gina: https://y"; $f3 = ConvertFrom-FichaWinget 'nada'
+    Conferir 'programas: le quem fez e a descricao, em uma ou varias linhas' ($f1.Autor -eq 'Deno Land Inc.' -and $f1.Texto -eq 'Deno is simple.' -and $f2.Autor -eq 'win.rar GmbH' -and $f2.Texto -eq 'Um. Dois.' -and -not $f3.Texto -and -not $f3.Autor)
+    $fs = { param($h) (ConvertFrom-FichaWinget "A`nVersion: 1`nPublisher: Epic`nDescription:`n  Um.`n  `n  Dois.`n$h`nLicense: X`nLicense Url: https://licenca.com").Site }; Conferir 'programas: site do winget, so https limpo, e nunca o da licenca' ((& $fs 'Homepage: https://deno.com/') -eq 'https://deno.com/' -and (& $fs 'Homepage: https://epicgames.com/help/a/b/c') -eq 'https://epicgames.com/' -and -not (& $fs 'Homepage: http://a.com') -and -not (& $fs 'Homepage: https://eu@a.com/') -and -not (& $fs "Homepage: https://$([char]0x0430)pple.com/") -and -not (& $fs 'Moniker: x'))
+    Conferir 'montar: o consumo do processador aparece mesmo sem placa de video' ((Get-ContaFonte ([pscustomobject]@{ nome = ''; watts = 0; fonte = 0 }) $ic['Ryzen 7 9800X3D'] 0).Cpu -eq 162)
+    $mn = "$tmp\menu iniciar\AMD"; $null = New-Item -ItemType Directory -Force $mn; $fx = "$mn\falso.exe"; Set-Content -LiteralPath $fx x; $cl = (New-Object -ComObject WScript.Shell).CreateShortcut("$mn\AMD Install Manager.lnk"); $cl.TargetPath = $fx; $cl.Save(); $me = "$tmp\menu iniciar"
+    Conferir 'drivers: abre o programa da fabricante so com a assinatura dela' ((Get-AppsDriver $me { 'Advanced Micro Devices' }).Arquivo -eq $fx -and -not (Get-AppsDriver $me { 'Outra Empresa' }) -and -not (Get-AppsDriver $me) -and -not (Get-AppsDriver "$tmp\nao existe") -and ((Get-MarcasDriver ([pscustomobject]@{ Gpu = 'NVIDIA GeForce RTX 3060'; Cpu = 'Intel(R) Core(TM) i5-12400F' })) -join ',') -eq 'NVIDIA,Intel' -and ((Get-MarcasDriver ([pscustomobject]@{ Gpu = 'AMD Radeon RX 5500 XT'; Cpu = 'AMD Ryzen 5 5600' })) -join ',') -eq 'AMD')
+    $dv = Get-Diagnostico; Conferir 'drivers: a leitura de verdade funciona neste PC' ($dv.DriverLido -eq $true); $pv = { param($l, $gpu) $dv.DriverLido = $true; $dv.SemDriver = @($l); if ($gpu) { $dv.Gpu = $gpu }; @(Get-Problemas $dv @() $ct) | Where-Object Id -eq 'driver' }; $v0 = & $pv @(); $v1 = & $pv @([pscustomobject]@{ Nome = 'SM Bus Controller'; Codigo = 28 }); $v2 = & $pv @() 'Microsoft Basic Display Adapter'; $v3 = & $pv @() 'Intel(R) UHD Graphics 730'
+    Conferir 'drivers: avisa peca sem driver, video basico e o som do HDMI na Intel' ($v0.Estado -eq 'ok' -and $v1.Estado -eq 'muda' -and $v1.Infos[0].V -eq 'sem driver' -and $v2.Estado -eq 'muda' -and $v2.Causa -match 'b.sico' -and $v3.Estado -eq 'ok' -and "$($v3.Notas)" -match 'HDMI')
+    Conferir 'montar: conjunto certo nao tem aviso' ((& $mo @{}) -eq '' -and (& $mo @{ Gab = 'E-ATX' }) -eq ''); Conferir 'montar: avisa memoria, NVMe, SATA e gabinete que nao cabem' ((& $mo @{ Pentes = 4 }) -eq 'erro,info' -and (& $mo @{ Gb = 48 }) -eq 'erro' -and (& $mo @{ Nvme = 3 }) -eq 'erro,info' -and (& $mo @{ Ssd = 3; Hds = 2 }) -eq 'erro' -and (& $mo @{ Gab = 'Micro-ATX' }) -eq 'erro')
+    Conferir 'montar: velocidade alta e radiador grande sao so um lembrete' ((& $mo @{ Vel = 6400 }) -eq 'info' -and (& $mo @{ Mae = $null; Gab = 'Mini-ITX'; Water = '240' }) -eq 'erro,muda' -and (Test-Cabe 'ATX' 'Mini-ITX') -and -not (Test-Cabe 'Mini-ITX' 'ATX'))
+    Conferir 'upgrade: so e upgrade o que nao perde em nada' ((@('Ryzen 9 5950X', 'Ryzen 7 5800X3D', 'Ryzen 5 5500X3D', 'Ryzen 5 9600X', 'Ryzen 5 5600X', 'Ryzen 7 5700G', 'Ryzen 9 3950X', 'Ryzen 5 3600', 'Ryzen 5 8600G' | ForEach-Object { (Get-Troca $pc[$_] $m56)[0] }) -join ',') -eq 'upgrade,upgrade,upgrade,upgrade,downgrade,downgrade,downgrade,downgrade,downgrade' -and (Get-Troca $pc['Ryzen 5 3600'] $m56)[1] -eq 'É mais fraco que o seu.')
+    $ux = { param($t, $p, $pg) [pscustomobject]@{ MemTotal = $t; MemPct = $p; PagPico = $pg; DiscoLivre = 50; DiscoTotal = 1000; DiscoTipo = 'SSD' } }; $m1 = Get-ApertoMemoria (& $ux 16 82 4.5) 0 128; $m2 = Get-ApertoMemoria (& $ux 32 40 0) 0 128; $m3 = Get-ApertoMemoria (& $ux 64 90 0) 0 64
+    Conferir 'upgrade: memoria apertada, folgada e no maximo' ("$($m1.Tom) $($m1.Alvo) $($m2.Tom) $($m3.Tom) $($m3.Alvo)" -eq 'muda 32 ok muda 0' -and $m3.NoMaximo -and -not (Get-ApertoMemoria (& $ux 32 90 0) 0 48).NoMaximo -and (Get-ApertoDisco (& $ux 16 1 0)) -eq 'muda' -and (Get-ApertoDisco ([pscustomobject]@{ DiscoLivre = 190; DiscoTotal = 2000; DiscoTipo = 'SSD' })) -eq 'ok')
+    # Perfis: cada item compara certo, e o contrario tambem
+    $op = { param($nome, $ativa, $outra) [pscustomobject]@{ Nome = $nome; Opcoes = @([pscustomobject]@{ Ativa = $true; Texto = $ativa }, [pscustomobject]@{ Ativa = $false; Texto = $outra }) } }
+    $pu = @((& $op 'AC BACK' 'Always On' 'Always Off'), (& $op 'ErP' 'Disabled' 'Enabled'), (& $op 'Wake on LAN Enable' 'Enabled' 'Disabled')); $cu = @{ Sem24h = $false; EnergiaLida = $true; Uefi = $true; Gpt = $true; MemAtual = 2666; MemAnunciada = 3200; Ligado = $true; Tpm2 = $true }
+    $eu = { param($uso) (Get-ItensUso $uso @() | ForEach-Object { $e = Get-EstadoUso $_ $cu $pu $n1; "$($_)=$(if ($null -eq $e.Ok) { '?' } else { [int]$e.Ok })" }) -join ' ' }
+    Conferir 'perfis: vigilancia e economico pedem o contrario' ((& $eu 'vigilancia') -eq 'volta=1 acordado=1 energiaminima=1 rede=1 estavel=1 discos=1' -and (& $eu 'economico') -eq 'suspende=0 poupa=0 ficadesligado=0 semrede=0')
+    Conferir 'perfis: memoria lenta, slots e o que nao deu para ler' ((& $eu 'gamer') -eq 'memoria=0 slots=0 rebar=? secureboot=1 tpm=1' -and (Get-EstadoUso 'volta' $cu $pu $n1).Lido -eq 'AC BACK: Always On' -and $null -eq (Get-EstadoUso 'poupa' $cu @() $n1).Ok)
+    $ca = $cu.Clone(); $ca.Ligado = $false; $ca.Gpt = $false; $cb = $cu.Clone(); $cb.Ligado = $false; $cb.SetupMode = $true; $cc = $cu.Clone(); $cc.SemXmp = $true; $cd = $cu.Clone(); $cd.EnergiaLida = $false; $a4 = @((& $op 'Above 4G Decoding' 'Enabled' 'Disabled'))
+    $pf = { param($i, $e) [pscustomobject]@{ Id = $i; Estado = $e } }; $nf1 = { param($i, $o) [pscustomobject]@{ Id = $i; Ok = $o } }
+    $fz = @(Get-PorFazer @((& $pf 'slots' 'info'), (& $pf 'jogo' 'muda'), (& $pf 'bios' 'info'), (& $pf 'memoria' 'nao')) @((& $nf1 'slots' $false), (& $nf1 'jogo' $false), (& $nf1 'memoria' $null), (& $nf1 'chaves' $true)))
+    Conferir 'iniciante: o que fazer traz o que pede atencao antes do detalhe, sem repetir e sem o que nao foi lido' (($fz.Id -join ',') -eq 'jogo,slots' -and -not @(Get-PorFazer @((& $pf 'bios' 'info')) @((& $nf1 'x' $true))).Count)
+    Conferir 'guias: o Iniciante nunca perde um aviso, e toda parte escondida existe' (-not ($ParteExtra | Where-Object { $_ -match 'Cuidado|Antes|regra' -or $_ -notin $Guias.Partes.T }) -and @($Guias | Where-Object { $_.Partes[0].T -in $ParteExtra }).Count -eq 0)
+    Conferir 'niveis: cada um mostra guias que o anterior nao mostra' (-not (1..3 | Where-Object { $a1 = @($Niveis.Keys)[$_ - 1]; $b1 = @($Niveis.Keys)[$_]; -not ($Guias.Id | Where-Object { (Test-NoNivel $_ $b1) -and -not (Test-NoNivel $_ $a1) }) }))
+    Conferir 'perfis: Secure Boot em Windows antigo ou sem chaves passa antes pelo resolvedor' ((Get-EstadoUso 'secureboot' $ca @() $n1).Problema -eq 'jogo' -and (Get-EstadoUso 'secureboot' $cb @() $n1).Problema -eq 'chaves' -and (Get-EstadoUso 'memoria' $cc @() $n1).Problema -eq 'memoria' -and -not (Get-EstadoUso 'memoria' $cu @() $n1).Problema)
+    Conferir 'perfis: energia nao lida e ReBAR pela metade nao viram certeza' ($null -eq (Get-EstadoUso 'acordado' $cd @() $n1).Ok -and $null -eq (Get-EstadoUso 'suspende' $cd @() $n1).Ok -and $null -eq (Get-EstadoUso 'rebar' $cu $a4 $n1).Ok -and -not (Test-EnergiaLida ([pscustomobject]@{ Suspender = $null; Hibernar = $null })) -and (Test-EnergiaLida ([pscustomobject]@{ Suspender = 0; Hibernar = 0 })))
+    Conferir 'perfis: marcar um item desmarca o oposto' (((Set-ItemUso @('volta', 'svm') 'ficadesligado' $true) -join ',') -eq 'svm,ficadesligado' -and ((Set-ItemUso @('rede', 'volta', 'svm') 'poupa' $true) -join ',') -eq 'svm,poupa' -and -not (Set-ItemUso @('svm') 'svm' $false))
+    Conferir 'perfis: todo item, guia, par e nivel existe e tem traducao' (-not ($ItensUso.Keys | Where-Object { $k1 = $_; $i = $ItensUso[$_]; $i.Guia -notin $Guias.Id -or ($i.Par | Where-Object { $_ } | Where-Object { $k1 -notin $ItensUso[$_].Par }) -or ($i.Regra | Where-Object { $_ -and -not $Regras[$_] }) -or @($i.T, $i.X, $i.Faca | Where-Object { $_ -cnotin $Frases }).Count }) -and -not ($Usos.Keys | Where-Object { $u = $Usos[$_]; ($u.Itens | Where-Object { -not $ItensUso[$_] }) -or ($u.Guias | Where-Object { $_ -notin $Guias.Id }) -or $u.T -cnotin $Frases -or $u.X -cnotin $Frases }) -and -not ($NivelGuia.Keys | Where-Object { $_ -notin $Guias.Id -or -not $Niveis[$NivelGuia[$_]] }))
+    Conferir 'guias: nenhum promete volta garantida, e o CMOS avisa antes dos passos' ("$($Guias.Partes.X)" -notmatch '(?i)volta garantida|nada se perde' -and (($Guias | Where-Object Id -eq 'cmos').Partes.T -join '|') -match 'Antes de começar\|O que fazer')
+    Conferir 'saude: sem leitura, diz que nao leu' ((& $id1 ([pscustomobject]@{ Leu = $false })) -eq 'registro:nao')
+    $dp = Get-Diagnostico; $ip = @(Get-Problemas $dp @() $cn | ForEach-Object Id); Conferir 'resolvedor: nenhum item repetido nem faltando' (@($ip | Select-Object -Unique).Count -eq $ip.Count -and -not ('chaves', 'jogo', 'memoria', 'bios', 'integridade', 'bitlocker', 'naoliga', 'nucleos' | Where-Object { $_ -notin $ip }))
+    # Slots, do jeito que cada fabricante escreve
+    $pt2 = { param($l) @($l | ForEach-Object { [pscustomobject]@{ DeviceLocator = $_[0]; BankLabel = $_[1] } }) }; $sit = { param($l, $n = 4) $x = Get-SituacaoSlots (Get-Slots (& $pt2 $l)) $n; if ($x) { "$($x.Estado) $(Get-TextoSlots $x.Lista)" } }
+    Conferir 'slots: Gigabyte em 1 e 3' ((& $sit @(@('DIMM 0', 'P0 CHANNEL A'), @('DIMM 0', 'P0 CHANNEL B'))) -eq 'info 1 e 3')
+    Conferir 'slots: 2 e 4 certo, em quatro jeitos de escrever' (-not (@(@('DIMM 1', 'P0 CHANNEL A'), @('DIMM 1', 'P0 CHANNEL B')), @(@('DIMM_A2', 'BANK 1'), @('DIMM_B2', 'BANK 3')), @(@('ChannelA-DIMM1', 'BANK 1'), @('ChannelB-DIMM1', 'BANK 3')), @(@('Controller0-ChannelA-DIMM1', 'BANK 0'), @('Controller1-ChannelA-DIMM1', 'BANK 0')) | Where-Object { (& $sit $_) -ne 'ok 2 e 4' }))
+    Conferir 'slots: dois no mesmo canal pede atencao' ((& $sit @(@('DIMM_A1', ''), @('DIMM_A2', ''))) -eq 'muda 1 e 2' -and (& $sit @(@('DIMMB1', ''), @('DIMMB2', ''))) -eq 'muda 3 e 4')
+    Conferir 'slots: um, tres e quatro pentes' ((& $sit @(, @('DIMM_A2', ''))) -eq 'ok 2' -and (& $sit @(, @('DIMM_B1', ''))) -eq 'info 3' -and (& $sit @(@('DIMM_A1', ''), @('DIMM_A2', ''), @('DIMM_B2', ''))) -eq 'info 1, 2 e 4' -and (& $sit @(@('DIMM_A1', ''), @('DIMM_A2', ''), @('DIMM_B1', ''), @('DIMM_B2', ''))) -eq 'ok 1, 2, 3 e 4')
+    Conferir 'slots: placa de 2 slots, nome desconhecido ou repetido nao acusam' (-not (& $sit @(@('DIMM_A1', ''), @('DIMM_B1', '')) 2) -and -not (& $sit @(@('XMM1', ''), @('XMM3', ''))) -and -not (& $sit @(@('DIMM 0', ''), @('DIMM 0', ''))))
+    # Reinicio para a BIOS: aqui nunca reinicia de verdade
+    $script:pediu = @(); $chamar = ${function:Chamar-Reinicio}; function Chamar-Reinicio($c) { $script:pediu += $c -join ' '; if ($script:pediu.Count -eq 1) { 203 } else { 0 } }
+    Conferir 'entrar na BIOS: insiste uma vez quando a placa recusa' ((Marcar-Reinicio 300) -eq 0 -and ($script:pediu -join '|') -eq '/r /fw /t 300|/r /fw /t 300')
+    Conferir 'entrar na BIOS: um so lugar reinicia o PC' (@(Get-ChildItem "$Kit\*.ps1" | Where-Object Name -ne 'testar_kit.ps1' | Select-String -Pattern 'shutdown|Restart-Computer|coreisolationreboot').Count -eq 1)
+    # Guias
+    $pt3 = [IO.File]::ReadAllText("$Kit\painel.ps1"); $guarda = $S; $gs = [regex]::Match($pt3, '(?s)function Get-NoSeuPc\(.*?\r?\n\}').Value; . ([scriptblock]::Create($gs))
+    $S = @{ Ctx = @{ Sem24h = $true }; Diag = [pscustomobject]@{} }; $e1 = Get-NoSeuPc ([pscustomobject]@{ Id = 'energia' }); $S.Ctx.Sem24h = $false; $e2 = Get-NoSeuPc ([pscustomobject]@{ Id = 'energia' }); $S = $guarda
+    Conferir 'guias: energia diz a verdade' ($e1.Tom -eq 'muda' -and $e1.V -like 'suspende*' -and $e2.Tom -eq 'ok' -and $e2.V -like 'não suspende*')
+    Conferir 'guias: cada um com nome proprio, texto e regra que existe' (@($Guias.Id | Select-Object -Unique).Count -eq $Guias.Count -and -not ($Guias | Where-Object { -not $_.Partes -or ($_.Regra -and $_.Regra -ne 'energia' -and -not $Regras[$_.Regra].nomes) }))
+    $pn = [IO.File]::ReadAllText("$Kit\painel.ps1"); $usa = @([regex]::Matches($pn, "Abrir-Guias '(\w+)'") | ForEach-Object { $_.Groups[1].Value }) + @([regex]::Matches([regex]::Match($pn, '\$GuiaDa = @\{([^}]+)\}').Groups[1].Value, "= '(\w+)'") | ForEach-Object { $_.Groups[1].Value }) | Select-Object -Unique
+    Conferir "guias: todo atalho leva a um guia que existe" ($usa.Count -gt 10 -and -not ($usa | Where-Object { $_ -notin $Guias.Id }))
+    $sIng = (Get-Idioma 'en').Frases; Conferir 'guias: tudo traduzido' (-not (@($Guias | ForEach-Object { $_.Grupo; $_.Titulo; $_.Partes | ForEach-Object { if ($_.T -notlike '@*') { $_.T }; $_.X } }) + $JogosPedem | Where-Object { $_ -and -not $sIng.ContainsKey($_) }))
+    $np = { param($v) Get-NomePlaca ([pscustomobject]@{ Manufacturer = 'M'; Product = 'P'; Version = $v }) }
+    Conferir 'placa: revisao so quando e de verdade' ((& $np 'Rev 1.02') -eq 'M P rev. 1.02' -and (& $np 'x.x') -eq 'M P' -and (& $np 'Default string') -eq 'M P')
+    $rv = { param($n, $m, $i) $x = Get-Revisao $n $m $i; "$($x.Nivel) $($x.Numero)".Trim() }
+    Conferir 'revisao: nome digitado e placa discordam' ((& $rv 'P rev. 1.1' '1.3' '1.3') -eq 'conflito 1.1' -and (& $rv 'P rev. 1.3' '1.3' '1.1') -eq 'conflito 1.1' -and (& $rv 'P rev. 1.1' '' '1.3') -like 'desconhecida*' -and (& $rv 'P rev. 1.3' '1.3' '1.3') -eq 'certa 1.3')
+    Conferir 'revisao: niveis de certeza' ((& $rv 'P rev. 1.3' '1.3' '1.3') -eq 'certa 1.3' -and (& $rv 'P rev. 1.3' '1.3' '') -eq 'provavel 1.3' -and (& $rv 'P' '1.3' '') -eq 'provavel 1.3' -and (& $rv 'P rev. 1.0' '' '') -eq 'informada 1.0' -and (& $rv 'P' '' '') -eq 'desconhecida')
+    Conferir 'revisao: placa e BIOS diferentes = conflito' ((& $rv 'P rev. 1.5' '1.3' '') -eq 'conflito 1.5')
+    $sm = New-Object byte[] 30; $sm[1] = 26; $sm[9] = 255; $sm[0x18] = 16; $sv = New-Object byte[] 24; $sv[1] = 20; $sv[9] = 127
+    Conferir 'revisao: tamanho do chip pela SMBIOS' ((Get-RomMb $sm) -eq 16 -and (Get-RomMb $sv) -eq 8 -and (Get-RomMb @()) -eq 0 -and (Get-Diagnostico).RomMb -gt 0)
+    $pg = Get-PaginaBios @('Gigabyte Technology Co., Ltd.', 'B550M AORUS ELITE', 'x') 'https://www.gigabyte.com/x'; $pb = Get-PaginaBios @('ASUSTeK COMPUTER INC.', 'X515EA', 'x') ''; $pk = Get-PaginaBios @('ASUSTeK COMPUTER INC.', 'TUF GAMING B550M-PLUS WIFI II', 'x') ''; $pq = Get-PaginaBios @('ASUSTeK COMPUTER INC.', 'PRIME A320M-K/BR', 'x') ''
+    $rf = { param($n, $m, $i, $fb) $x = Get-Revisao $n $m $i $fb; "$($x.Nivel) $($x.Alerta)" }
+    Conferir 'revisao: so cobra de quem usa' ((& $rf 'P' '' '' 'Gigabyte Technology Co., Ltd.') -eq 'desconhecida True' -and (& $rf 'P' '' '' 'ASRock') -eq 'modelo False' -and (& $rf 'P' '' '' 'MACHINIST') -eq 'desconhecida False' -and (& $rf 'P' '' 'sem' 'Gigabyte') -eq 'ausente False')
+    Conferir 'revisao: dizer que nao tem nao esconde a da BIOS nem um conflito' ((& $rf 'P' '1.3' 'sem' 'Gigabyte') -eq 'ausente False' -and (& $rf 'P rev. 1.1' '1.3' 'sem' 'Gigabyte') -eq 'conflito True')
+    Conferir 'revisao: aceita como esta impresso, e so isso' ((ConvertTo-Revisao 'REV: 1.3') -eq '1.3' -and (ConvertTo-Revisao 'Ver.6.1') -eq '6.1' -and (ConvertTo-Revisao ' 1.0 ') -eq '1.0' -and -not (ConvertTo-Revisao '13') -and -not (ConvertTo-Revisao 'B550M 1.3'))
+    $pm = Get-PaginaBios @('Micro-Star International Co., Ltd.', 'MAG B550 TOMAHAWK (MS-7C91)', 'x') ''; $pa = Get-PaginaBios @('ASRock', 'B450 Steel Legend', 'x') '' 'AMD Ryzen 5'; $pj = Get-PaginaBios @('ASRock', 'Z690M-ITX/ax', 'x') '' 'Intel(R) Core'
+    Conferir 'BIOS nova: enderecos da MSI e da ASRock no padrao do site' ($pm.Url -ceq 'https://www.msi.com/Motherboard/MAG-B550-TOMAHAWK/support' -and $pa.Url -ceq 'https://www.asrock.com/mb/amd/B450%20Steel%20Legend/bios.html' -and $pj.Url -ceq 'https://www.asrock.com/mb/intel/Z690M-ITXax/bios.html' -and $pm.Montada -and -not $pm.Exata -and $pm.Busca -match 'site%3Amsi\.com')
+    $gb = { param($m, $r) (Get-PaginaBios @('Gigabyte Technology Co., Ltd.', $m, 'x') '' '' $r).Url -replace '^https://www\.gigabyte\.com/Motherboard/' }
+    Conferir 'BIOS nova: Gigabyte so com a revisao certa, e fora da lista vai para a busca' ((& $gb 'B450M DS3H' '1.0') -ceq 'B450M-DS3H-rev-1x/support' -and (& $gb 'B550M DS3H' '1.2') -ceq 'B550M-DS3H-rev-10-11-12-13/support' -and (& $gb 'A320M-S2H-CF' '1.1') -ceq 'GA-A320M-S2H-rev-1x/support' -and (& $gb 'B550M AORUS ELITE' '1.3') -ceq 'B550M-AORUS-ELITE-rev-13/support' -and (& $gb 'B550M AORUS ELITE' '1.0') -match 'google' -and (& $gb 'B450M DS3H' '') -match 'google' -and (& $gb 'B550M K' '1.0') -match 'google')
+    $lt = @(foreach ($f in @(Get-ChildItem "$Kit\telas\*.xaml") + @(Get-ChildItem "$Kit\*.ps1" | Where-Object Name -ne 'testar_kit.ps1')) { [regex]::Matches([IO.File]::ReadAllText($f.FullName), "FontFamily\s*=\s*[`"']([^`"']+)[`"']") | ForEach-Object { $_.Groups[1].Value } }) | Sort-Object -Unique | Where-Object { $_ -notin 'Segoe UI Variable Text, Segoe UI', 'Segoe MDL2 Assets', 'Segoe UI Symbol' }; Conferir "letra: a mesma em todo o programa $($lt -join '; ')" (-not $lt)
+    Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase; $ff = New-Object Windows.Media.FontFamily ($Letra -split ', ')[0]; $pe = @('Normal', 'Medium', 'SemiBold' | ForEach-Object { $gt = $null; $null = (New-Object Windows.Media.Typeface $ff, ([Windows.FontStyles]::Normal), ([Windows.FontWeights]::$_), ([Windows.FontStretches]::Normal)).TryGetGlyphTypeface([ref]$gt); Split-Path "$($gt.FontUri)" -Leaf })
+    Conferir "letra: a Figtree abre nos tres pesos, e as telas pedem por ela $($pe -join ' ')" (($pe -join ' ') -eq 'Figtree-Regular.ttf Figtree-Medium.ttf Figtree-SemiBold.ttf' -and (Read-Texto 'telas/aviso.xaml') -match 'FontFamily="[^"]*#Figtree, Segoe UI Variable Text')
+    Conferir 'BIOS nova: endereco de suporte da ASUS' ($pk.Url -ceq 'https://www.asus.com/supportonly/tuf%20gaming%20b550m-plus%20wifi%20ii/helpdesk_bios/' -and $pq.Url -ceq 'https://www.asus.com/supportonly/prime%20a320m-k-br/helpdesk_bios/' -and $pk.Montada -and (Test-SiteConfiavel $pk.Url))
+    $tp = { param($cpu, $t2) Get-TextoTpm ([pscustomobject]@{ Tpm2 = $t2; Cpu = $cpu }) }; $ch = { param($l) Get-TextoNaPlaca ([pscustomobject]@{ Uefi = $true; ChavesLidas = $true; ChavesNaPlaca = $l }) }
+    Conferir 'tpm: diz se o processador tem ou se precisa de modulo' ((& $tp 'x' $true) -eq 'ativo' -and (& $tp 'Intel(R) Xeon(R) CPU E5-2670 v3 @ 2.30GHz') -like '*módulo TPM*' -and (& $tp 'AMD Ryzen 9 3900 12-Core Processor') -like '*fTPM' -and (& $tp 'Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz') -like '*PTT' -and (& $tp '12th Gen Intel(R) Core(TM) i3-12100F') -like '*PTT' -and (& $tp 'Intel(R) Core(TM) i7-3770 CPU') -eq 'inativo ou ausente' -and (& $tp 'Intel(R) Core(TM) i7-5820K CPU') -like '*módulo TPM*')
+    Conferir 'chaves: diz quais estao na placa' ((& $ch @('PK', 'KEK', 'db', 'dbx')) -like 'tem todas*' -and (& $ch @()) -eq 'não tem nenhuma' -and (& $ch @('db', 'dbx')) -eq 'não tem PK, KEK')
+    $f0 = $Formulario; $Formulario = @{ Url = '' }; $fv = 'https://docs.google.com/forms/d/e/abc'; Conferir 'enviar: sem formulario, nada sai' ((Falha { Send-Relatorio @{ Placa = 'x' } }) -and -not (Test-SiteConfiavel "$fv/viewform?x=1"))
+    $Formulario = @{ Url = $fv; Placa = 'entry.1'; Versao = 'entry.2'; Relatorio = 'entry.3'; Comentario = 'entry.4' }; $cz = [ordered]@{ Placa = 'Placa ção & 1'; Versao = '0.65'; Relatorio = "linha 1`r`nlinha=2 " + ('ã' * 40000); Comentario = '' }; $bz = ConvertTo-CamposFormulario $cz; $ez = Get-EnderecoFormulario $cz
+    Conferir 'enviar: o formulario do programa tem os quatro campos' ($f0.Url -match '^https://docs\.google\.com/forms/d/e/[\w-]{40,}$' -and @($f0.Placa, $f0.Versao, $f0.Relatorio, $f0.Comentario | Where-Object { $_ -match '^entry\.\d+$' } | Select-Object -Unique).Count -eq 4)
+    Conferir 'enviar: acentos, sinais e texto comprido chegam inteiros, e o endereco do navegador e curto' (($bz -split '&').Count -eq 3 -and $bz.StartsWith('entry.1=Placa+%C3%A7%C3%A3o+%26+1&entry.2=0.65&entry.3=linha+1%0D%0Alinha%3D2+') -and $bz.Length -gt 240000 -and $ez -eq "$fv/viewform?usp=pp_url&entry.1=Placa+%C3%A7%C3%A3o+%26+1&entry.2=0.65" -and (Test-SiteConfiavel $ez) -and -not (Test-SiteConfiavel 'https://docs.google.com/forms/d/e/outro/viewform?x=1') -and -not (Test-SiteConfiavel "$fv.golpe/viewform?x=1")); $Formulario = $f0
+    Conferir 'enderecos: nada de aplicativo de conversa' (-not (Test-SiteConfiavel 'https://wa.me/?text=x'))
+    Conferir 'BIOS nova: modelo estranho nao vira endereco' (-not (Get-PaginaBios @('ASRock', 'X"&calc', 'x') '' 'AMD').Montada)
+    Conferir 'BIOS nova: pagina do mapa, busca so no site oficial, marca desconhecida' ($pg.Exata -and -not $pb.Exata -and $pb.Url -match 'site%3Aasus\.com' -and -not (Get-PaginaBios @('MACHINIST', 'X99-RS9', 'x') '') -and -not (Get-PaginaBios @('ASUS', 'Default string', 'x') ''))
+    $x = $ctx.Clone(); $x.MemAtual = 2666; $x.MemAnunciada = 3200; $pl = Get-Plano $lig 'xmp' $x
+    Conferir 'memoria: XMP ligado que nao entrou e avisado' (-not $pl.Mudancas -and "$($pl.Avisos)" -match 'não entrou')
+    $x.MemAtual = 3200; Conferir 'memoria: XMP que entrou nao avisa' ("$((Get-Plano $lig 'xmp' $x).Avisos)" -notmatch 'não entrou')
+
+    # Relatorio do CPU-Z (formato real, dados inventados) e inventario
+    $t = "`t"; $dimm = { param($n, $xmp) "DIMM #$t$t$t$t$n", "${t}Memory type$t${t}DDR4", "${t}Module Manufacturer(ID)${t}ADATA (7F7F7F7FCB00)", "${t}SDRAM Manufacturer (ID)${t}Samsung (CE00)", "${t}Size$t$t${t}8192 MBytes", "${t}Max bandwidth$t${t}DDR4-2666 (1333 MHz)", "${t}Part number$t${t}DDR4 3200   ", "${t}Serial number$t${t}SEGREDO123", "JEDEC timings table$t${t}CL @ frequency", "${t}JEDEC #1$t${t}19.0-19-19-43-61 @ 1333 MHz"
+        if ($xmp) { "XMP profile$t$t${t}XMP-3200", "${t}Specification$t${t}DDR4-3200", "${t}VDD voltage level${t}1.350 Volts", "${t}Max CL$t$t${t}16.0", "XMP timings table$t${t}CL", "${t}XMP #1$t$t${t}15.0-19-19-36-52-n.a @ 1500 MHz (1.350 Volts)", "${t}XMP #2$t$t${t}16.0-20-20-38-55-n.a @ 1600 MHz (1.350 Volts)" }; '' }
+    $rel1 = @('CPU-Z TXT Report', 'Memory SPD', '----', '') + (& $dimm 1 $true) + (& $dimm 2 $true) + @("DIMM #$t$t$t$t" + '1', '', 'SPD registers', '00 23 11 0C') + @('Monitoring', 'Display Adapters', 'Display adapter 0', "${t}Name$t$t${t}Radeon X", "${t}Board Manufacturer${t}Sapphire")
+    [IO.File]::WriteAllLines("$tmp\cpuz.txt", $rel1, [Text.Encoding]::Default); $z = Get-DadosCpuZ "$tmp\cpuz.txt"
+    Conferir 'CPU-Z: 2 pentes, XMP 3200 16-20-20-38 a 1.350 V' ($z.Pentes.Count -eq 2 -and $z.Pentes[1].Xmp[0].MTs -eq 3200 -and $z.Pentes[1].Xmp[0].Tempos -eq '16-20-20-38' -and $z.Pentes[0].Xmp[0].Volts -eq '1.350' -and $z.Pentes[0].Jedec -eq 2666 -and $z.Pentes[0].Fabricante -eq 'ADATA')
+    Conferir 'CPU-Z: marca da placa de video' ($z.Gpus[0].Marca -eq 'Sapphire'); Conferir 'CPU-Z: nao guarda serial' ((ConvertTo-Json $z -Depth 6) -notmatch 'SEGREDO')
+    $tempReal = $env:TEMP; $env:TEMP = $tmp   # so deste teste: o dono pode estar lendo o CPU-Z ao mesmo tempo
+    Set-Content "$tmp\cpuz_x64.exe" x; Conferir 'CPU-Z: programa sem assinatura nao roda' (Falha { Get-DadosCpuZ "$tmp\cpuz_x64.exe" })
+    $null = New-Item -ItemType Directory "$tmp\prog\CPU-Z"; Conferir 'CPU-Z: ausente nao inventa' (-not (Find-CpuZ "$tmp\prog\CPU-Z", "$tmp\nao_existe")); Set-Content "$tmp\prog\CPU-Z\cpuz.exe" x; Conferir 'CPU-Z: acha o instalado' ((Find-CpuZ "$tmp\prog\CPU-Z") -like '*cpuz.exe')
+    Conferir 'CPU-Z: pasta temporaria apagada' (-not (Get-ChildItem $env:TEMP -Filter 'tuner_cpuz_*'))
+    $env:TEMP = $tempReal
+    Conferir 'CPU-Z: passa so o nome do relatorio, sem caminho' ([IO.File]::ReadAllText("$Kit\componentes.ps1") -match "-ArgumentList '-txt=[a-z]+'")
+    Conferir 'CPU-Z: relatorio sem memoria recusado' (Falha { Set-Content "$tmp\v.txt" 'nada'; Get-DadosCpuZ "$tmp\v.txt" })
+    # formato do CPU-Z 3
+    $n3 = $rel1 | ForEach-Object { $_ -replace 'VDD voltage level', 'VDD Voltage' -replace 'XMP #2', 'XMP 1600' -replace 'XMP #1', 'XMP 1500' -replace '\(7F7F7F7FCB00\)', '(0x04CB)' -replace "Max bandwidth(\s+)DDR4-2666 \(1333 MHz\)", "Max bandwidth`$1DDR4-3200 (1600 MHz)`n${t}Max JEDEC${t}${t}DDR4-2666 (1333 MHz)" }
+    $z3 = ConvertFrom-CpuZ (($n3 -join "`n") -split "`n")
+    Conferir 'CPU-Z 3: voltagem, tempos, padrao e fabricante' ($z3.Pentes[0].Xmp[0].Volts -eq '1.350' -and $z3.Pentes[0].Xmp[0].Tempos -eq '16-20-20-38' -and $z3.Pentes[0].Jedec -eq 2666 -and $z3.Pentes[0].Fabricante -eq 'ADATA')
+    $di = Get-Diagnostico; $ai = "$tmp\inv.json"; Save-Inventario $ai $di $z $null; $inv = Read-Inventario $ai
+    Conferir 'inventario: nada mudou' (-not (Compare-Inventario $inv $di))
+    Add-DadosMemoria $di $inv; Conferir 'inventario: usa a velocidade do pente' ($di.MemAnunciada -eq 3200 -and $di.MemPerfil -match '16-20-20-38')
+    $x = $ctx.Clone(); $x.MemAtual = 2666; $x.MemAnunciada = 3200; $x.MemPerfil = $di.MemPerfil; Conferir 'aviso do XMP mostra os valores do pente' ("$((Get-Plano $lig 'xmp' $x).Avisos)" -match '16-20-20-38, 1\.350 V')
+    $x.SemXmp = $true; Conferir 'pente sem XMP: nao promete' ("$((Get-Plano $lig 'xmp' $x).Avisos)" -match 'não tem perfil')
+    $dn = Get-Diagnostico; $dn.PentesId = 'Outra marca 16 GB'; Conferir 'inventario: percebe memoria trocada' ((Compare-Inventario $inv $dn).Peca -eq 'Memória')
+    Add-DadosMemoria $dn $inv; Conferir 'inventario: descarta dados do pente antigo' (-not $dn.Spd)
+
+    # Instalacao das chaves com a placa simulada: ordem db, dbx, KEK, PK e recusas
+    Conferir 'versao publica: funcoes de gravacao travadas' ((Falha { Install-Chaves $tmp }) -and (Falha { Write-VarFw ([pscustomobject]@{ Nome = 'NaoExiste'; Guid = $GuidSetup; Atributos = [uint32]7; Bytes = [byte[]]@(0) }) }))
+    $PermiteGravar = $true   # daqui em diante as funcoes que gravam sao de mentira
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem = New-Object Collections.ArrayList; $recusa = @()
+    function Get-SecureBootUEFI($Name) { if (-not $falsa.ContainsKey($Name)) { throw 'nao definida' }; [pscustomobject]@{ Bytes = $falsa[$Name] } }
+    function Set-SecureBootUEFI($Name, $ContentFilePath, $Content, $SignedFilePath, $Time) {
+        if ($recusa -contains $Name -and -not $SignedFilePath) { throw 'recusada' }
+        $null = $ordem.Add($Name); $falsa[$Name] = $(if ($Content) { [byte[]]$Content } else { [IO.File]::ReadAllBytes($ContentFilePath) }); if ($Name -eq 'PK') { $falsa.SetupMode = [byte[]]@(0) }
+    }
+    $null = Install-Chaves $tmp; Conferir 'ordem db, dbx, KEK, PK' (($ordem -join ',') -eq 'db,dbx,KEK,PK')
+    $n0 = $ordem.Count; Conferir 'fora do Setup Mode nao grava' ((Falha { Install-Chaves $tmp }) -and $ordem.Count -eq $n0)
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $recusa = 'dbx', 'PK'; $msg = "$(Install-Chaves $tmp)"
+    Conferir 'dbx recusada avisa; PK cai na autoassinada' (($ordem -join ',') -eq 'db,KEK,PK' -and $msg -match 'dbx' -and $msg -match 'PK única')
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $recusa = @('KEK'); Conferir 'KEK recusada: PK nao e gravada' ((Falha { Install-Chaves $tmp }) -and $ordem -notcontains 'PK')
+    # area da empresa: um veredito por cenario, na ordem certa, e leitura incompleta nunca libera nada
+    $falsa = @{ SetupMode = [byte[]]@(0); PK = (Read-Bytes 'chaves/PK.bin'); KEK = (Read-Bytes 'chaves/KEK.bin'); db = (Read-Bytes 'chaves/db.bin'); dbx = (Read-Bytes 'chaves/dbx.bin') }
+    $dx = [pscustomobject]@{ Uefi = $true; ChavesLidas = $true; SetupMode = $false; PkTeste = $false; Faltando = @(); Tpm2 = $true; SbLigado = $true; Cpu = 'AMD Ryzen 5 5600'; PlacaNome = 'Placa X'; Bios = '1 (01/01/2026)'; Windows = 'Windows 11'; Particao = 'GPT'; Id = 'a', 'b' }
+    $ve = { param($m) $y = $dx.psobject.Copy(); foreach ($k in $m.Keys) { $y.$k = $m[$k] }; (Get-VereditoChaves $y (Get-AuditoriaChaves $y)).Id }; $au = Get-AuditoriaChaves $dx
+    Conferir 'empresa: chaves completas lidas uma a uma' ($au.Certa -and -not ($au.Itens | Where-Object Tom -ne 'ok') -and $au.Itens[3].Diz -eq '445 bloqueios' -and $au.Itens[2].Certs.Count -eq 5)
+    $vs = (& $ve @{}), (& $ve @{ SbLigado = $false }), (& $ve @{ Tpm2 = $false; SbLigado = $false }), (& $ve @{ Faltando = @('x'); Tpm2 = $false }), (& $ve @{ PkTeste = $true; Faltando = @('x') }), (& $ve @{ SetupMode = $true; Tpm2 = $false }), (& $ve @{ ChavesLidas = $false; SetupMode = $true }), (& $ve @{ Uefi = $false })
+    Conferir "empresa: um passo por vez, na ordem $vs" ("$vs" -eq 'pronta desligado tpm faltam teste semchaves naoleu legado')
+    $falsa.db = $falsa.db[0..200]; Conferir 'empresa: leitura cortada nao libera instalar' ((& $ve @{ SetupMode = $true }) -eq 'naoleu')
+    $falsa.db = $null; $falsa.Remove('db'); $falsa.Remove('PK'); $av = Get-AuditoriaChaves $dx; $rp = New-RelatorioPlaca $dx $au 'Pedido 12' (Get-LinhasChaves $av)
+    Conferir 'empresa: relatorio com etiqueta, antes e depois' ($rp -match 'Etiqueta: Pedido 12' -and $rp -match 'PK: não está na placa' -and $rp.IndexOf('[CHAVES ANTES]') -lt $rp.IndexOf('[CHAVES DEPOIS]') -and (New-RelatorioPlaca $dx $au '' @()) -match 'nada foi mudado')
+    $pg0 = $PermiteGravar; $PermiteGravar = $false; Conferir 'empresa: versao publica nao pede nem instala' (Falha { Request-ChavesWindows }); $PermiteGravar = $pg0
+    Remove-Item function:Get-SecureBootUEFI, function:Set-SecureBootUEFI
+
+    # Motor nativo, com o mapa real da B550M e uma NVRAM de mentira
+    $arqMapa = Get-ChildItem "$Kit\mapas\B550M_AORUS_ELITE_FHe.json"; $mapa = Get-Content $arqMapa -Raw -Encoding UTF8 | ConvertFrom-Json
+    Conferir 'mapa sem a variavel da senha' ($mapa.variaveis.PSObject.Properties.Name -notcontains 'AMITSESetup')
+    function Nova-Nvram { $h = @{}; foreach ($p in $mapa.variaveis.PSObject.Properties) { $h[$p.Name] = New-Object byte[] $p.Value.tamanho }; 
+        # menus que dividem o mesmo byte precisam de um valor aceito por todos
+        foreach ($g in $mapa.perguntas | Group-Object var, offset) {
+            $q = $g.Group[0]; $val = $q.opcoes | ForEach-Object { $_[0] } | Where-Object { $o = $_; -not ($g.Group | Where-Object { @($_.opcoes | ForEach-Object { $_[0] }) -notcontains $o }) } | Select-Object -First 1
+            for ($i = 0; $i -lt $q.bytes; $i++) { $h[$q.var][$q.offset + $i] = [byte](([uint64]$val -shr (8 * $i)) -band 255) }
+        }; $h }
+    $script:fw = Nova-Nvram; $script:negar = $false; $script:gravou = 0
+    function Read-VarFw($nome, $guid) { if ($null -ne $script:fw[$nome]) { [pscustomobject]@{ Nome = $nome; Guid = $guid; Atributos = [uint32]7; Bytes = [byte[]]$script:fw[$nome].Clone() } } }
+    function Write-VarFw($v) { $script:gravou++; if ($script:negar) { return 5 }; $script:fw[$v.Nome] = [byte[]]$v.Bytes.Clone(); 0 }
+    $id = $mapa.fabricante, $mapa.produto, $mapa.bios, $mapa.data
+    $S = @{ Nativo = Get-Nativo @id }; Conferir 'nativo: le a placa pelo mapa' ($S.Nativo.Perguntas.Count -gt 300)
+    Conferir 'nativo: outra versao de BIOS nao serve' (-not (Get-Nativo $id[0] $id[1] 'F99' $id[3]))
+    Conferir 'nativo: outra data de BIOS nao serve' (-not (Get-Nativo $id[0] $id[1] $id[2] '2020-01-01'))
+    Conferir 'nativo: variavel de 1 byte com valor zero nao some' ($S.Nativo.Vars.ContainsKey('SioSetupData') -and $script:fw['SioSetupData'].Length -eq 1)
+    Conferir 'nativo: chip de outro tamanho recusa o mapa' (-not (Get-Nativo @id -romMb 32) -and (Get-Nativo @id -romMb 16))
+    # placa com nome generico: so com data e todas as variaveis
+    $pg = "$tmp\mg"; $null = New-Item -ItemType Directory $pg; $g = [IO.File]::ReadAllText($arqMapa.FullName).Replace($mapa.fabricante, 'Default string').Replace("`"$($mapa.produto)`"", '"Default string"')
+    [IO.File]::WriteAllText("$pg\g.json", $g); $gid = 'Default string', 'Default string', $id[2], $id[3], $pg
+    Conferir 'generica: aceita com data e variaveis completas' ([bool](Get-Nativo @gid))
+    $u = $script:fw['UsbSupport']; $script:fw.Remove('UsbSupport'); Conferir 'generica: variavel faltando recusa' (-not (Get-Nativo @gid)); Conferir 'nome proprio: variavel faltando nao impede' ([bool](Get-Nativo @id)); $script:fw['UsbSupport'] = $u
+    [IO.File]::WriteAllText("$pg\g.json", $g.Replace('"data":"2026-11-17",', '')); Conferir 'generica: mapa sem data recusado' (-not (Get-Nativo @gid))
+    $orig = $script:fw['Setup'].Clone(); $script:fw['Setup'][0x21A] = 77; Conferir 'nativo: valor estranho recusa o mapa' (-not (Get-Nativo @id))
+    $script:fw['Setup'] = [byte[]]$orig[0..99]; Conferir 'nativo: tamanho diferente recusa o mapa' (-not (Get-Nativo @id)); $script:fw['Setup'] = $orig
+    $q2 = $mapa.perguntas | Where-Object var -eq 'UsbSupport' | Select-Object -First 1; $antes = $script:fw['UsbSupport'].Clone(); $script:fw['UsbSupport'][$q2.offset] = 99
+    $x = Get-Nativo @id; Conferir 'nativo: variavel secundaria com valor estranho sai inteira' ($x -and -not ($x.Perguntas | Where-Object Var -eq 'UsbSupport') -and -not $x.Vars.ContainsKey('UsbSupport')); $script:fw['UsbSupport'] = $antes
+    Save-Nativo $S.Nativo "$tmp\nat.json"
+    $pl = Get-Plano $S.Nativo.Perguntas 'xmp' $ctx; $r = @(Set-Nativo $pl.Mudancas)
+    $dif = @(0..643 | Where-Object { $orig[$_] -ne $script:fw['Setup'][$_] })
+    Conferir 'nativo: XMP muda exatamente 1 byte (0x157 = 1)' (-not $r -and "$dif" -eq "$(0x157)" -and $script:fw['Setup'][0x157] -eq 1)
+    # conferencia depois do reinicio
+    $script:hb = '2026-01-01T10:00:00'; function Get-HoraBoot { $script:hb }
+    $ta = "$tmp\tentativa.json"; Save-Tentativa $ta $pl.Mudancas; $agora = (Get-Nativo @id).Perguntas
+    Conferir 'tentativa: antes de reiniciar so lembra' (-not (Read-Tentativa $ta $agora).Reiniciou)
+    $script:hb = '2026-01-01T11:00:00'; $x = Read-Tentativa $ta $agora; Conferir 'tentativa: a placa manteve' ($x.Reiniciou -and $x.Ficou -and -not $x.Voltou)
+    $x = Read-Tentativa $ta $S.Nativo.Perguntas; Conferir 'tentativa: a placa descartou no boot' ("$($x.Voltou)" -match 'Extreme Memory')
+    $x = Read-Tentativa $ta @($agora | Where-Object Nome -notlike 'Extreme Memory*'); Conferir 'tentativa: sem leitura nao vira voltou' ($x.SemLeitura -and -not $x.Voltou -and -not $x.Ficou)
+    $g0 = $script:gravou; $r = @(Set-Nativo $pl.Mudancas); Conferir 'nativo: analise velha nao grava' ($r -and $script:gravou -eq $g0)
+    Conferir 'nativo: restaurar volta byte a byte' (-not @(Restore-Nativo "$tmp\nat.json") -and -not (Compare-Object $orig $script:fw['Setup'] -SyncWindow 0))
+    $S.Nativo = Get-Nativo @id; $script:negar = $true; Conferir 'nativo: recusa da placa e avisada' ("$(Set-Nativo (Get-Plano $S.Nativo.Perguntas 'virtual' $ctx).Mudancas)" -match 'recusou')
+
+    # Pecas e termos
+    $pc = @(Get-Pecas (Get-Diagnostico)); Conferir 'pecas: placa-mae, BIOS e o resto aparecem' (-not ('Placa-mãe', 'BIOS', 'Processador', 'Memória', 'Windows' | Where-Object { $_ -notin $pc.Nome }) -and -not ($pc | Where-Object { -not $_.Linhas }))
+    $tp = $pc | ForEach-Object { $_.Linhas } | Out-String; Conferir 'pecas: nada identifica o PC nem a pessoa' (-not ($priv | Where-Object { "$_".Trim().Length -ge 4 -and $_ -notmatch $NomesGenericos -and $tp.IndexOf("$_".Trim(), [StringComparison]::OrdinalIgnoreCase) -ge 0 }))
+    $semT = @([IO.File]::ReadAllLines("$Docs\TERMOS.md") | ForEach-Object { $_.Trim() -replace '^(#+ |- )' } | Where-Object { $_ -and $_ -cnotin $Frases }); Conferir "termos: cada paragrafo tem traducao $($semT | Select-Object -First 1)" (-not $semT)
+
+    # Idiomas
+    Add-Type -AssemblyName PresentationFramework; . "$Kit\idiomas.ps1"
+    foreach ($i in $Idiomas | Where-Object Codigo -ne 'pt') {
+        $variante = $i.Codigo -match '-' -and (Get-Idioma $i.Codigo.Split('-')[0]); $falta = @($Frases | Where-Object { -not $variante } | Where-Object { -not $i.Frases.ContainsKey($_) -or -not "$($i.Frases[$_])".Trim() }) + @($i.Frases.Keys | Where-Object { $_ -cnotin $Frases }); Conferir "idioma $($i.Codigo): nenhuma frase faltando ou sobrando $($falta | Select-Object -First 1)" (-not $falta)
+        $partes = { param($s) ([regex]::Matches($s, '\{\d\}') | ForEach-Object Value | Sort-Object) -join '' }; Conferir "idioma $($i.Codigo): mesmas partes {0}" (-not ($i.Frases.Keys | Where-Object { (& $partes $_) -ne (& $partes $i.Frases[$_]) }))
+    }
+    foreach ($i in $Idiomas) { foreach ($f in $i.Bandeira) { $null = [Windows.Media.Geometry]::Parse($f[1]); $null = [Windows.Media.ColorConverter]::ConvertFromString($f[0]) } }
+    $pt = [IO.File]::ReadAllText("$Kit\painel.ps1"); Conferir 'menu: Enviar relatorio, Ajustes, Entrar na BIOS e o backup nunca podem sumir' ($pt.Contains("`$SempreNoMenu = 'BtRelatorio', 'BtAjustes', 'BtEntrar', 'BtBackup', 'BtRestaurar'") -and $pt.Contains("`$_ -notin `$SempreNoMenu }); Aplicar-Menu") -and $pt.Contains("if (`$x.Name -in `$SempreNoMenu) { & `$prende"))
+    Set-Idioma 'pt'; $pl = (T '16 GB em 1 pente(s) a 3200 MT/s'), (T '16 GB em 2 pente(s) a 3200 MT/s'), (T 'O Windows anotou 3 erro(s) sério(s) de hardware.'); Set-Idioma 'es'; $pl += (T 'O Windows ficou sem memória 1 vez(es). Quando isso acontece, programas fecham sozinhos e o PC fica lento.').Contains('1 vez.'), (T '16 GB em 2 pente(s) a 3200 MT/s').Contains('2 módulos'); Set-Idioma 'pt'
+    Conferir 'idiomas: um no singular, dois no plural' (($pl -join '|') -eq '16 GB em 1 pente a 3200 MT/s|16 GB em 2 pentes a 3200 MT/s|O Windows anotou 3 erros sérios de hardware.|True|True')
+    Conferir 'idiomas: os doze do pacote, com bandeira que desenha' (($Idiomas.Codigo | Sort-Object) -join ',' -eq 'de,en,en-GB,es,es-419,fr,ja,pt,pt-PT,ru,zh-CN,zh-TW' -and -not ($Idiomas | Where-Object { -not $_.Bandeira.Count }))
+    Conferir 'idiomas: Windows latino abre em espanhol latino' ((Get-IdiomaInicial 'es-MX') -eq 'es-419' -and (Get-IdiomaInicial 'zh-HK') -eq 'zh-TW' -and (Get-IdiomaInicial 'zh-SG') -eq 'zh-CN' -and (Get-IdiomaInicial 'es-ES') -eq 'es' -and (Get-IdiomaInicial 'pt-PT') -eq 'pt-PT' -and (Get-IdiomaInicial 'de-AT') -eq 'de' -and (Get-IdiomaInicial 'zh-CN') -eq 'zh-CN')
+    $todosI = $Idiomas; $Idiomas = @($Idiomas | Where-Object Codigo -in 'pt', 'es', 'en')   # os casos abaixo criam os seus proprios arquivos
+    # arquivo novo, incompleto ou com defeito
+    $lg = "$tmp\lang"; $null = New-Item -ItemType Directory $lg; [IO.File]::WriteAllText("$lg\fr.json", '{"nome":"Français","cultura":"fr-FR","bandeira":[],"frases":{"Sobre":"À propos","Versão {0}":"Version {0} (fr)"}}'); [IO.File]::WriteAllText("$lg\xx.json", '{"nome":'); [IO.File]::WriteAllText("$lg\de.json", '{"nome":"Deutsch","cultura":"isto nao e cultura!","frases":{}}'); [IO.File]::WriteAllText("$lg\..txt.json", '{"nome":"a","cultura":"fr-FR"}')
+    $novos = @(Get-ChildItem $lg -Filter *.json | ForEach-Object { Read-Idioma $_.FullName }); Conferir 'idiomas: arquivo novo entra, e o defeituoso fica de fora' ($novos.Count -eq 1 -and $novos[0].Codigo -eq 'fr')
+    $guardaI = $Idiomas; $Idiomas = @($Idiomas) + $novos; Set-Idioma 'fr'; Conferir 'idiomas: frase que falta sai em ingles' ((T 'Sobre') -ceq 'À propos' -and (T 'Já ativo') -ceq 'Already on' -and (T 'Versão 9') -ceq 'Version 9 (fr)')
+    $Idiomas = @($guardaI) + [pscustomobject]@{ Codigo = 'pt-PT'; Nome = 'Português (Portugal)'; Cultura = 'pt-PT'; Bandeira = @(); Frases = @{ 'Relatório para pedir ajuda' = 'Relatório para pedir ajuda (PT)' } } + [pscustomobject]@{ Codigo = 'es-419'; Nome = 'Español (Latinoamérica)'; Cultura = 'es-419'; Bandeira = @(); Frases = @{ 'Sobre' = 'Acerca (LA)' } } + [pscustomobject]@{ Codigo = 'zh-TW'; Nome = '繁體中文'; Cultura = 'zh-TW'; Bandeira = @(); Frases = @{ 'Sobre' = '關於' } }
+    Set-Idioma 'pt-PT'; $v1 = (T 'Já ativo') -ceq 'Já ativo' -and (T 'Relatório para pedir ajuda') -ceq 'Relatório para pedir ajuda (PT)'; Set-Idioma 'es-419'; $v2 = (T 'Já ativo') -ceq 'Ya activo' -and (T 'Sobre') -ceq 'Acerca (LA)'; Set-Idioma 'zh-TW'; $v3 = (T 'Já ativo') -ceq 'Already on' -and (T 'Sobre') -ceq '關於'
+    Conferir 'idiomas: variante herda do idioma de origem' ($v1 -and $v2 -and $v3); $Idiomas = @($guardaI) + $novos; $cfR = $ArqConfig; $ArqConfig = "$tmp\cfg.json"; Conferir 'idiomas: segue o Windows, e sem arquivo vai de ingles' ((Get-IdiomaInicial 'fr-CA') -eq 'fr' -and (Get-IdiomaInicial 'pt-PT') -eq 'pt' -and (Get-IdiomaInicial 'ja-JP') -eq 'en')
+    [IO.File]::WriteAllText($ArqConfig, '{"termos":"3","dados":"F:\\x","som":true,"volume":40,"ordem":"xmp,jogos"}'); Save-Config 'idioma' 'es'; $cf = Read-Config; Conferir 'idiomas: trocar nao apaga aceite, pasta nem sons' ($cf.idioma -eq 'es' -and $cf.termos -eq '3' -and $cf.dados -eq 'F:\x' -and $cf.som -and $cf.volume -eq 40 -and $cf.ordem -eq 'xmp,jogos' -and (Get-IdiomaInicial 'fr-FR') -eq 'es')
+    $ArqConfig = $cfR; $Idiomas = $todosI; Set-Idioma 'pt'
+    $telas = Get-ChildItem "$Kit\telas\*.xaml" | ForEach-Object { [regex]::Matches([IO.File]::ReadAllText($_.FullName), '(?<![\w.])(?:Text|Content|Title|ToolTip|AutomationProperties\.Name)="([^"{&]+)"') } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+    $sem = @($telas | Where-Object { $_ -notin 'Português', 'Español', 'English', 'REV: x.x', 'Darzek' -and $_ -cnotin $Frases }); Conferir "idiomas: telas traduzidas $sem" (-not $sem)
+    # linha trocada na traducao: o texto de uma frase no lugar de outra (ja aconteceu: Confirmar virou "Nao sei")
+    $troca = @(foreach ($ti in 'pt-PT', 'en', 'es', 'de', 'fr', 'ru') { $tf = ($todosI | Where-Object Codigo -eq $ti).Frases; $tr = @($tf.Keys | ForEach-Object { ($tf[$_].Length + 4) / ($_.Length + 4) } | Sort-Object); $tm = $tr[[int]($tr.Count / 2)]; foreach ($k in $tf.Keys) { $v = $tf[$k]; $q = ($v.Length + 4) / (($k.Length + 4) * $tm); if ($q -gt 3 -or $q -lt 0.25 -or ($ti -eq 'pt-PT' -and $v -cne $k -and $tf.ContainsKey($v))) { "${ti}: $k" } elseif ($ti -eq 'pt-PT' -and $v -cne $k -and $v -cin 'Não sei', 'Cancelar', 'Fechar', 'Confirmar', 'Pronto') { "${ti}: $k" } } }); Conferir "idiomas: nenhuma frase com o texto de outra $($troca -join ' ; ')" (-not $troca)
+    Set-Idioma 'en'; Conferir 'idiomas: frase com partes traduzidas' ((T "- CSM desligado: opção não encontrada nesta placa.`nBackup salvo: Antes de: modo jogos.") -ceq "- CSM off: option not found on this board.`nBackup saved: Before: game mode.")
+    Conferir 'idiomas: opcao da BIOS nao e traduzida' ((T 'SVM Mode = Enabled') -ceq 'SVM Mode = Enabled'); Set-Idioma 'pt'; Conferir 'idiomas: portugues fica intacto' ((T 'Já ativo') -ceq 'Já ativo')
+
+    $nov = [IO.File]::ReadAllText("$Kit\novidades.json") | ConvertFrom-Json
+    $ic = "$(Split-Path $Kit)\programa\iniciar.cs"; if (Test-Path -LiteralPath $ic) { $ic = [IO.File]::ReadAllText($ic); Conferir 'exe da pasta: so quatro argumentos passam, e nenhum texto de fora vira comando' ($ic -match '"-Demo", "-EntrarNaBios", "-Novidades", "-SoTelinha"' -and $ic -match 'args\.Length == 1' -and [regex]::Matches($ic, 'args\[').Count -eq 1 -and $ic -notmatch 'Process\.Start') }
+    $curinga = @(foreach ($f in Get-ChildItem -LiteralPath $Kit -Filter *.ps1 | Where-Object Name -ne 'testar_kit.ps1') { Select-String -LiteralPath $f.FullName -Pattern '(Add-Content|Set-Content|Get-Content) ["$]|Add-Type -Path ' | ForEach-Object { "$($f.Name):$($_.LineNumber)" } }); Conferir "pastas: colchete no caminho nao atrapalha $($curinga -join ',')" (-not $curinga)
+    $ia = [IO.File]::ReadAllText("$Kit\atualizar.ps1"); Conferir 'atualizar: abre pelo .exe so como administrador' ($ia.Contains('if ($adm -and (Test-Path -LiteralPath $exe))'))
+    $vl = '0.9', '0.8', '0.7', '0.6', '0.5', '0.4', '0.3'; $nl = { param($a, $f, $n) (Get-NaoLidas $vl $a $f $n) -join ' ' }
+    $pp = { param($c, $m) "$(Get-PedidoRelatorio ([pscustomobject]$c) $m)" }; $d1 = [pscustomobject]@{ Id = 'A', 'B', 'F1'; Cpu = 'C'; PentesId = 'M'; Gpu = 'G' }; $d2 = $d1.psobject.Copy(); $d2.Gpu = 'G2'; $d3 = $d1.psobject.Copy(); $d3.Id = 'A', 'B', 'F2'
+    Conferir 'relatorio: pede uma vez, e de novo so se uma peca mudar; BIOS nova nao conta' ((& $pp @{} 'x') -eq 'primeiro' -and (& $pp @{ relatorio_pedido = $true } 'x') -eq '' -and (& $pp @{ relatorio_pecas = 'x' } 'x') -eq '' -and (& $pp @{ relatorio_pecas = 'x' } 'y') -eq 'mudou' -and (Get-MarcaPecas $d1) -ne (Get-MarcaPecas $d2) -and (Get-MarcaPecas $d1) -eq (Get-MarcaPecas $d3))
+    Conferir 'novidades: sem ler, quem chega ve uma, quem ja usava ve cinco, e o que faltou continua' ((& $nl '' '' $true) -eq '0.9' -and (& $nl '' '' $false) -eq '0.9 0.8 0.7 0.6 0.5' -and (& $nl '0.7' '0.3' $false) -eq '0.9 0.8 0.3' -and (& $nl '0.9' '' $false) -eq '' -and (& $nl '1.5' '0.8' $false) -eq '0.8')
+    Conferir 'novidades: a primeira e a versao atual' ($Versao.StartsWith("$($nov[0].versao) "))
+    Conferir 'novidades: toda versao tem data, titulo e conteudo' (-not ($nov | Where-Object { -not (Format-DataLonga $_.data) -or -not $_.titulo -or -not ($_.novo -or $_.melhorado -or $_.corrigido) }))
+    $px = [IO.File]::ReadAllText("$Kit\telas\painel.xaml"); $pn = [IO.File]::ReadAllText("$Kit\painel.ps1"); $semBt = @($nov | Where-Object { -not $_.abre } | ForEach-Object versao) + @($nov | ForEach-Object abre | Select-Object -Unique | Where-Object { -not $px.Contains("x:Name=`"$_`"") -and $pn -notmatch "(?m)^\s+$_ = '|; $_ = '" })
+    Conferir "novidades: toda versao tem um botao que leva a uma tela que existe $($semBt -join ',')" (-not $semBt)
+    Conferir 'novidades: tudo traduzido' (-not ($nov | ForEach-Object { $_.titulo; $_.resumo; $_.novo; $_.melhorado; $_.corrigido } | Where-Object { $_ -and $_ -cnotin $Frases }))
+
+    # Aparencia
+    foreach ($f in Get-ChildItem "$Kit\telas\*.xaml") { Conferir "tela $($f.Name) abre" ([bool]([xml][IO.File]::ReadAllText($f.FullName))) }
+    $at = (New-Object -ComObject WScript.Shell).CreateShortcut((New-Atalho $tmp)); Conferir 'atalho aponta para o programa, com icone' ($at.TargetPath -eq (Get-Abridor) -and $at.IconLocation -like '*darzek.ico*')
+
+    # Pontos de backup, com NVRAM e energia de mentira
+    $script:negar = $false; $script:fw = Nova-Nvram; $script:en = @{ STANDBYIDLE = 1800; HIBERNATEIDLE = 10800 }
+    function powercfg {
+        $e = '11111111-2222-3333-4444-555555555555'
+        switch ($args[0]) {
+            '/getactivescheme' { "GUID do Esquema de Energia: $e  (Teste)" }
+            '/query' { "min: 0x00000000`n max: 0xffffffff`n inc: 0x00000001`n AC: 0x$($script:en[$args[3]].ToString('x8'))`n DC: 0x0000012c" }
+            '/setacvalueindex' { $script:en[$args[3]] = [int]$args[4] }
+        }
+    }
+    function Get-Var($n) { [byte[]](1, 2, 3) }
+    $raiz = "$tmp\pontos"; $S.Nativo = Get-Nativo @id; $orig = $script:fw['Setup'].Clone()
+    $pt = New-Ponto $raiz 'Feito por você' $id[2] $S.Nativo
+    Conferir 'backup: ponto completo e integro' ((Test-Ponto $pt) -and (Test-Path "$($pt.Pasta)\chave_PK.bin") -and $pt.Energia.Suspender -eq 1800)
+    Conferir 'backup: igual ao atual, nada a mudar' (-not (Compare-Ponto $pt $S.Nativo.Perguntas (Get-Energia)))
+    $null = Set-Nativo (Get-Plano $S.Nativo.Perguntas 'virtual' $ctx).Mudancas; $script:en.STANDBYIDLE = 0; $S.Nativo = Get-Nativo @id
+    $dif = @(Compare-Ponto $pt $S.Nativo.Perguntas (Get-Energia))
+    Conferir 'backup: mostra o que vai mudar' ("$dif" -match 'SVM Mode: Enabled > Disabled' -and "$dif" -match 'suspender na tomada: nunca > 30 min')
+    $p2 = New-Ponto $raiz 'Antes de restaurar' $id[2] $S.Nativo
+    Conferir 'backup: restaura BIOS e energia' (-not @(Restore-Ponto $pt $id[2] 'nativo') -and -not (Compare-Object $orig $script:fw['Setup'] -SyncWindow 0) -and $script:en.STANDBYIDLE -eq 1800)
+    $null = Restore-Ponto $p2 $id[2] 'nativo'; Conferir 'backup: da para desfazer a restauracao' ((Compare-Object $orig $script:fw['Setup'] -SyncWindow 0) -and $script:en.STANDBYIDLE -eq 0)
+    $g0 = $script:gravou
+    Conferir 'backup: outra versao de BIOS recusada' (Falha { Restore-Ponto $pt 'F99' 'nativo' })
+    $b = [IO.File]::ReadAllBytes("$($pt.Pasta)\nativo.json"); $b[60] = $b[60] -bxor 1; [IO.File]::WriteAllBytes("$($pt.Pasta)\nativo.json", $b)
+    Conferir 'backup: arquivo corrompido recusado' (Falha { Restore-Ponto $pt $id[2] 'nativo' }); Conferir 'backup: recusa nao grava nada' ($script:gravou -eq $g0)
+    Conferir 'backup: lista do mais novo ao mais velho' (@(Get-Pontos $raiz).Count -eq 2 -and @(Get-Pontos $raiz)[0].Motivo -eq 'Antes de restaurar')
+    Conferir 'backup: nome da pasta diz a data e o motivo' ((Split-Path $pt.Pasta -Leaf) -match '^\d{4}-\d\d-\d\d \d\dh\d\dm\d\d - Feito por você$')
+    Conferir 'backup: falha no meio nao deixa ponto' ((Falha { New-Ponto $raiz 'x' 'b' ([pscustomobject]@{ Vars = @{ a = [pscustomobject]@{ Nome = 'a'; Bytes = $null } } }) }) -and @(Get-ChildItem $raiz).Count -eq 2)
+
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    # duas funcoes com o mesmo nome: a ultima engole a outra, sem nenhum erro. Foi assim que a 0.67 desligou a telinha
+    $fn = @(Get-ChildItem -LiteralPath $Kit -Filter *.ps1 | Where-Object { $_.Name -notin 'testar_kit.ps1', 'atualizar.ps1' } | ForEach-Object { [regex]::Matches([IO.File]::ReadAllText($_.FullName), '(?m)^\s*function (?:\w+:)?([\w-]+)') } | ForEach-Object { $_.Groups[1].Value.ToLower() } | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name); Conferir "funcoes: nenhum nome repetido $($fn -join ', ')" (-not $fn)
+    # o nome antigo da lugar ao novo, sem tocar no que e de outra instalacao
+    $na = "$tmp\nome [1]"; $null = New-Item -ItemType Directory -Force "$na\mesa", "$na\p\programa", "$na\p\$NomeAntigo (dados)", "$na\q"; Set-Content -LiteralPath "$na\p\$NomeAntigo (dados)\config.json" 'meu'; $pn = Trocar-NomePasta "$na\p\$NomePerfil0 (dados)"
+    Conferir 'nome novo: a pasta de preferencias muda de nome, com tudo dentro' ($pn -eq "$na\p\$NomePerfil0 (dados)" -and (Get-Content -LiteralPath "$pn\config.json") -eq 'meu' -and -not (Test-Path -LiteralPath "$na\p\$NomeAntigo (dados)") -and (Trocar-NomePasta $pn) -eq $pn)
+    $null = New-Item -ItemType Directory -Force "$na\p\$NomeAntigo (dados)"; Set-Content -LiteralPath "$na\p\$NomeAntigo (dados)\config.json" 'velho'; Conferir 'nome novo: preferencias novas nunca sao trocadas pelas antigas' ((Trocar-NomePasta $pn) -eq $pn -and (Get-Content -LiteralPath "$pn\config.json") -eq 'meu')
+    $rz0 = $Raiz; $kt0 = $Kit; $Raiz = "$na\p"; $Kit = "$Raiz\programa"; Set-Content -LiteralPath "$Raiz\$NomePerfil0.exe" 'x'; $shn = New-Object -ComObject WScript.Shell
+    foreach ($x in @("$NomeAntigo (TESTE)", "$Raiz\$NomeAntigo.exe", ''), @('Entrar na BIOS', "$Raiz\$NomeAntigo.exe", '-EntrarNaBios'), @($NomeAntigo, "$na\q\$NomeAntigo.exe", ''), @('Outro', "$env:WINDIR\notepad.exe", '')) { $an = $shn.CreateShortcut("$na\mesa\$($x[0]).lnk"); $an.TargetPath = $x[1]; $an.Arguments = $x[2]; $an.Save() }
+    Trocar-Atalhos "$na\mesa"; Trocar-Atalhos "$na\mesa"; $ln = @{}; Get-ChildItem -LiteralPath "$na\mesa" | ForEach-Object { $ln[$_.BaseName] = $shn.CreateShortcut($_.FullName) }
+    Conferir 'nome novo: atalhos desta instalacao mudam; os outros ficam' ($ln.Count -eq 4 -and $ln["$NomePerfil0 (TESTE)"].TargetPath -eq "$Raiz\$NomePerfil0.exe" -and $ln['Entrar na BIOS'].TargetPath -eq "$Raiz\$NomePerfil0.exe" -and $ln['Entrar na BIOS'].Arguments -eq '-EntrarNaBios' -and $ln[$NomeAntigo].TargetPath -eq "$na\q\$NomeAntigo.exe" -and $ln['Outro'].TargetPath -like '*notepad.exe')
+    Set-Content -LiteralPath "$Raiz\$NomeAntigo.exe" 'x'; Remove-Restos $Raiz $Kit; Conferir 'nome novo: o .exe antigo sai da pasta' (-not (Test-Path -LiteralPath "$Raiz\$NomeAntigo.exe") -and (Test-Path -LiteralPath "$Raiz\$NomePerfil0.exe")); $Raiz = $rz0; $Kit = $kt0
+    # a tarefa da telinha: a desta instalacao muda de nome sem perder nada; a de outra fica
+    $fz = @{ Tarefa = ${function:Test-Tarefa}; Copia = ${function:Copy-Sozinha}; Parar = ${function:Parar-Sozinha}; Rodar = ${function:Rodar-Sozinha}; Nova = ${function:New-TarefaSozinha} }; $ps0 = $PastaSozinha0; $psn = $PastaSozinha; $cf0 = $ArqConfig; $PastaSozinha0 = "$na\tel0"; $PastaSozinha = "$na\tel1"; $feito = New-Object Collections.ArrayList
+    function Test-Tarefa([string]$nome) { $nome -like "$NomeAntigo*" }; function Parar-Sozinha { $true }; function Rodar-Sozinha { $null = $feito.Add('rodar') }; function New-TarefaSozinha { 'x' }; function Copy-Sozinha { $null = New-Item -ItemType Directory -Force $PastaSozinha; [IO.File]::WriteAllText("$PastaSozinha\origem.json", (Get-OrigemSozinha)) }
+    function Register-ScheduledTask { param($TaskName, $InputObject, [switch]$Force) $null = $feito.Add("cria $TaskName") }; function Unregister-ScheduledTask { [CmdletBinding(SupportsShouldProcess)] param($TaskName) $null = $feito.Add("tira $TaskName") }
+    foreach ($q in 'outra', 'minha') { $null = New-Item -ItemType Directory -Force $PastaSozinha0; $ArqConfig = "C:\u\$NomePerfil0 (dados)\config.json"; [IO.File]::WriteAllText("$PastaSozinha0\origem.json", (@{ config = $(if ($q -eq 'minha') { "C:\u\$NomeAntigo (dados)\config.json" } else { 'D:\outra\config.json' }); fabricante = @('\Fab') } | ConvertTo-Json)); [IO.File]::WriteAllText("$PastaSozinha0\apagada", ''); Migrar-Sozinha; $null = $feito.Add($q) }
+    Conferir 'nome novo: a telinha muda de tarefa e de pasta, apagada como estava; a de outra instalacao fica' (($feito -join ', ') -eq "outra, cria $NomeSozinha, tira $NomeSozinha0, rodar, minha" -and -not (Test-Path -LiteralPath $PastaSozinha0) -and (Test-LuzApagada) -and "$(Read-DesligadasSozinha)" -eq '\Fab')
+    foreach ($k in @('Test-Tarefa', 'Tarefa'), @('Copy-Sozinha', 'Copia'), @('Parar-Sozinha', 'Parar'), @('Rodar-Sozinha', 'Rodar'), @('New-TarefaSozinha', 'Nova')) { Set-Item "function:$($k[0])" $fz[$k[1]] }; Remove-Item function:Register-ScheduledTask, function:Unregister-ScheduledTask; $PastaSozinha0 = $ps0; $PastaSozinha = $psn; $ArqConfig = $cf0; $DesligadasSozinha = @()
+    $im = "$(Split-Path $Kit)\instalador.iss"; if (Test-Path -LiteralPath $im) { $ix = [IO.File]::ReadAllText($im); Conferir 'nome novo: o instalador usa os nomes do programa' ($ix.Contains("#define Nome `"$NomePerfil0`"") -and $ix.Contains("#define Antigo `"$NomeAntigo`"") -and $ix.Contains('UsePreviousAppDir=no')) }
+    # atalho antigo desta pasta passa para o .exe e para o icone novo; o de outra instalacao fica como esta
+    $kitReal = $Kit; $raizReal = $Raiz; $Raiz = "$tmp\kit [1]"; $Kit = "$Raiz\programa"; $mz = "$tmp\mesa"; $null = [IO.Directory]::CreateDirectory($Kit), [IO.Directory]::CreateDirectory($mz); Set-Content -LiteralPath "$Kit\EXECUTAR_BIOS_TUNER.bat" 'x'; $lk = New-Atalho $mz; $alvo = { (New-Object -ComObject WScript.Shell).CreateShortcut($lk).TargetPath }
+    Update-Atalho $mz; Conferir 'atalho: sem .exe continua no .bat' ((& $alvo) -eq "$Kit\EXECUTAR_BIOS_TUNER.bat"); Set-Content -LiteralPath "$Raiz\Darzek.exe" 'x'; Update-Atalho $mz; Conferir 'atalho: passa a abrir o .exe' ((& $alvo) -eq "$Raiz\Darzek.exe")
+    $av = (New-Object -ComObject WScript.Shell).CreateShortcut($lk); $av.TargetPath = "$Raiz\EXECUTAR_BIOS_TUNER.bat"; $av.IconLocation = "$Raiz\icone.ico"; $av.Save(); Update-Atalho $mz; Conferir 'atalho: o da 0.20 ganha caminho e icone novos' ((& $alvo) -eq "$Raiz\Darzek.exe" -and (New-Object -ComObject WScript.Shell).CreateShortcut($lk).IconLocation -like "*\programa\darzek*")
+    $Raiz = "$tmp\outro"; $Kit = "$Raiz\programa"; Update-Atalho $mz; Conferir 'atalho: o de outra instalacao nao muda' ((& $alvo) -eq "$tmp\kit [1]\Darzek.exe"); $Kit = $kitReal; $Raiz = $raizReal
+
+    # Atualizador: pasta de mentira, com dados da pessoa
+    $up = "$tmp\upd"; $inst = "$up\ação prog"; $np = "$up\novo\Darzek"; $null = New-Item -ItemType Directory -Force "$inst\backups", "$inst\programa\mapas", "$inst\programa\logs", "$np\programa\mapas"
+    foreach ($f in 'Darzek.exe', 'programa\painel.ps1', 'programa\tuner_core.ps1', 'programa\atualizar.ps1', 'programa\novidades.json', 'programa\lang\en.json') { $null = New-Item -ItemType Directory -Force (Split-Path "$inst\$f"), (Split-Path "$np\$f"); Set-Content -LiteralPath "$inst\$f" 'velho'; Set-Content "$np\$f" 'novo' }; Set-Content "$np\painel.ps1" 'ponte'
+    foreach ($f in 'backups\b.txt', 'programa\config.json', 'programa\logs\l.txt') { Set-Content -LiteralPath "$inst\$f" 'meu' }; Set-Content -LiteralPath "$inst\programa\mapas\velho.json" 'velho'; Set-Content -LiteralPath "$inst\programa\lang\fr.json" 'da comunidade'; Set-Content "$np\programa\mapas\novo.json" 'novo'
+    Compress-Archive $np "$up\ok.zip"; $hz = (Get-FileHash "$up\ok.zip").Hash
+    $foto = { (Get-ChildItem -LiteralPath $inst -Recurse -File | Where-Object FullName -notmatch '\\(atualizacao\.txt|versao_anterior\\)' | Sort-Object FullName | ForEach-Object { $_.FullName + (Get-Content -LiteralPath $_.FullName) }) -join '|' }
+    $rodar = { param($z, $h) $null = & powershell -NoProfile -ExecutionPolicy Bypass -File "$Kit\atualizar.ps1" -Zip $z -Sha256 $h -Destino $inst; $LASTEXITCODE }
+    # do jeito que o painel chama: sem -Destino, de dentro da propria pasta
+    $pr = "$up\propria ação"; $null = New-Item -ItemType Directory "$pr\programa"; Copy-Item "$Kit\atualizar.ps1", "$Kit\idiomas.ps1" -Destination "$pr\programa"; Copy-Item "$Kit\lang" "$pr\programa" -Recurse; $null = & powershell -NoProfile -ExecutionPolicy Bypass -File "$pr\programa\atualizar.ps1" -Zip "$up\ok.zip" -Sha256 $hz
+    Conferir 'atualizar: sem -Destino troca a propria pasta' ($LASTEXITCODE -eq 0 -and (Get-Content -LiteralPath "$pr\programa\painel.ps1") -eq 'novo' -and (Test-Path -LiteralPath "$pr\Darzek.exe") -and -not (Test-Path -LiteralPath "$pr\painel.ps1"))
+    $zt = "$up\tuner_v9.9_$([Guid]::NewGuid().ToString('N')).zip"; Copy-Item "$up\ok.zip" $zt; $null = & powershell -NoProfile -ExecutionPolicy Bypass -File "$Kit\atualizar.ps1" -Zip $zt -Sha256 $hz -Destino $pr; Conferir 'atualizar: apaga o zip baixado, e so ele' (-not (Test-Path $zt) -and (Test-Path "$up\ok.zip"))
+    $a0 = & $foto; Conferir 'atualizar: pacote que nao confere e recusado' ((& $rodar "$up\ok.zip" ('0' * 64)) -eq 1 -and (& $foto) -eq $a0)
+    $preso = [IO.File]::Open("$inst\programa\novidades.json", 'Open', 'Read', 'None'); $rc = & $rodar "$up\ok.zip" $hz; $preso.Close(); Conferir 'atualizar: falha no meio volta tudo' ($rc -eq 1 -and (& $foto) -eq $a0)
+    Conferir 'atualizar: troca o programa' ((& $rodar "$up\ok.zip" $hz) -eq 0 -and (Get-Content -LiteralPath "$inst\programa\painel.ps1") -eq 'novo' -and (Test-Path -LiteralPath "$inst\programa\mapas\novo.json") -and -not (Test-Path -LiteralPath "$inst\programa\mapas\velho.json"))
+    Conferir 'atualizar: idioma acrescentado fica, e o do pacote e trocado' ((Get-Content -LiteralPath "$inst\programa\lang\fr.json") -eq 'da comunidade' -and (Get-Content -LiteralPath "$inst\programa\lang\en.json") -eq 'novo')
+    Conferir 'atualizar: dados da pessoa ficam' (-not ('backups\b.txt', 'programa\config.json', 'programa\logs\l.txt' | Where-Object { (Get-Content -LiteralPath "$inst\$_") -ne 'meu' }))
+    $zz = [IO.Compression.ZipFile]::Open("$up\mau.zip", 'Create'); $ws = New-Object IO.StreamWriter ($zz.CreateEntry('Darzek/../../../fora.txt').Open()); $ws.Write('x'); $ws.Close(); $zz.Dispose(); $a0 = & $foto
+    Conferir 'atualizar: caminho para fora do pacote e recusado' ((& $rodar "$up\mau.zip" (Get-FileHash "$up\mau.zip").Hash) -eq 1 -and (& $foto) -eq $a0)
+
+    if ($Parte -eq 'tudo') { Testar-Nerd }
+    if ($Parte -eq 'tudo') { Testar-Resolvedor }
+
+    # Duas opcoes para a mesma coisa: a visivel da fabricante ja certa, a escondida da AMD em Disabled
+    $ac = { param($gb, $amd) @([pscustomobject]@{ Nome = 'Restore On AC Power Loss'; Var = 'Setup'; Offset = 204; Opcoes = @([pscustomobject]@{ Texto = 'Disabled'; Ativa = -not $amd }, [pscustomobject]@{ Texto = 'Power On'; Ativa = $amd }) }, [pscustomobject]@{ Nome = 'AC BACK'; Var = 'Setup'; Offset = 550; Opcoes = @([pscustomobject]@{ Texto = 'Always On'; Ativa = $gb }, [pscustomobject]@{ Texto = 'Always Off'; Ativa = -not $gb }) }) }
+    $s1 = Get-Situacao (& $ac $true $false) 'acloss'; $s2 = Get-Situacao (& $ac $false $false) 'acloss'
+    Conferir 'energia: AC BACK certo nao vira ajuste' ($s1.Estado -eq 'Ativo' -and -not $s1.Mudancas); Conferir 'energia: AC BACK errado ainda aparece' ($s2.Estado -eq 'Disponivel' -and @($s2.Mudancas | ForEach-Object Nome) -contains 'AC BACK')
+    Conferir 'jogos: toda empresa tem pagina oficial' (-not ($JogosPor.Keys | Where-Object { -not $PaginasJogo.Contains($_) }) -and -not ($PaginasJogo.Values | Where-Object { -not (Test-SiteConfiavel $_) }))
+
+    # Apagar meus dados: so o que o programa criou, e so o que foi escolhido
+    $ap = "$tmp\apagar [1] ação"; $fz = { param($r) $c = "$ap\$r"; $null = [IO.Directory]::CreateDirectory((Split-Path $c)); [IO.File]::WriteAllText($c, '{}') }; $monta = {
+        if (Test-Path -LiteralPath $ap) { Remove-Item -LiteralPath $ap -Recurse -Force }
+        foreach ($r in 'painel.ps1', 'logs\painel_20260101_000000_1.txt', 'logs\atualizacao.txt', 'logs\minhas notas.txt', 'relatorios\diagnostico_20260101_000000.txt', 'relatorios\diagnostico_20260101_000000_opcoes.txt', 'relatorios\nerd_20260101_000000.txt', 'relatorios\foto.txt', 'backups\inventario_0123456789AB.json', 'backups\PLACA_0123456789AB\revisao.txt', 'backups\PLACA_0123456789AB\pontos\20260101_000000\ponto.json', 'backups\PLACA_0123456789AB\pontos\guardado por mim\x.txt') { & $fz $r }
+        [IO.File]::WriteAllText("$ap\config.json", '{"idioma":"pt","som":true,"modo_teste":true,"fonte_teste":"X"}') }
+    $conta = { @(Get-ChildItem -LiteralPath $ap -Recurse -File | ForEach-Object { $_.FullName.Substring($ap.Length + 1) } | Sort-Object) }
+    & $monta; $t0 = & $conta; $null = Remove-MeusDados $ap @(); Conferir 'apagar: sem escolha, nada some' (-not (Compare-Object $t0 (& $conta)))
+    $null = Remove-MeusDados $ap 'registros', 'relatorios'; $some = @(Compare-Object $t0 (& $conta) | ForEach-Object InputObject)
+    Conferir 'apagar: so registros e relatorios do programa' ($some.Count -eq 5 -and -not ($some -match 'minhas notas|foto|backups|config|painel\.ps1'))
+    & $monta; $pf = Salvar-Fundos $ap; [IO.File]::WriteAllText("$pf\meu.mp4", 'x'); $qf = @(Get-ChildItem -LiteralPath $pf -Filter '*.mp4' | Where-Object Length -gt 10KB).Count
+    $null = Remove-MeusDados $ap 'fundos'; Conferir 'fundos: salva os quatro, e apagar leva so os do programa' ($qf -eq 4 -and "$(Get-ChildItem -LiteralPath $pf | ForEach-Object Name)" -eq 'meu.mp4' -and @(Get-Recursos 'fundos').Count -eq 4)
+    & $monta; $null = Remove-MeusDados $ap 'pecas'; $some = @(Compare-Object $t0 (& $conta) | ForEach-Object InputObject); Conferir 'apagar: pecas nao leva backup da BIOS' ($some.Count -eq 2 -and (Test-Path -LiteralPath "$ap\backups\PLACA_0123456789AB\pontos\20260101_000000\ponto.json"))
+    & $monta; $null = Remove-MeusDados $ap 'preferencias'; $cf = [IO.File]::ReadAllText("$ap\config.json") | ConvertFrom-Json; Conferir 'apagar: preferencias somem, modo de teste fica' ($cf.modo_teste -and $cf.fonte_teste -eq 'X' -and -not $cf.idioma -and -not $cf.som)
+    & $monta; $null = Remove-MeusDados $ap 'backups'; $some = @(Compare-Object $t0 (& $conta) | ForEach-Object InputObject); Conferir 'apagar: backups so quando pedido, e so os do programa' ($some.Count -eq 1 -and $some[0] -like '*20260101_000000\ponto.json')
+    # pasta da placa: a da 0.18 ganha nome legivel, e a renomeada pela pessoa continua valendo
+    $pb = "$tmp\placa ação [2]"; $null = New-Item -ItemType Directory $pb; $n1 = Get-PastaPc $pb; $idp = Read-IdPlaca $n1
+    Conferir 'pasta da placa: nome legivel, codigo em placa.txt' ($idp -match '^[0-9A-F]{12}$' -and (Split-Path $n1 -Leaf) -match ' \(BIOS .+\)$' -and (Split-Path $n1 -Leaf) -notmatch $idp -and (Get-PastaPc $pb) -eq $n1)
+    Rename-Item -LiteralPath $n1 'meu pc'; Conferir 'pasta da placa: a pessoa pode renomear' ((Split-Path (Get-PastaPc $pb) -Leaf) -eq 'meu pc'); Remove-Item -LiteralPath $pb -Recurse
+    $velho = "$pb\backups\X_$idp\pontos\20261225_203353"; $null = [IO.Directory]::CreateDirectory($velho); [IO.File]::WriteAllText("$velho\ponto.json", '{"Data":"25/12/2026 20:33:53","Motivo":"Feito por você","Motor":"nenhum","Arquivos":{}}'); [IO.File]::WriteAllText("$pb\backups\X_$idp\revisao.txt", '1.0')
+    $n2 = Get-PastaPc "$pb\backups"; $pv = @(Get-Pontos $n2); Conferir 'pasta da placa: a da 0.18 e aproveitada' ($pv.Count -eq 1 -and (Split-Path $pv[0].Pasta -Leaf) -eq '2026-12-25 20h33m53 - Feito por você' -and (Test-Path -LiteralPath "$n2\revisao.txt") -and -not (Test-Path -LiteralPath "$n2\pontos") -and @(Get-ChildItem -LiteralPath "$pb\backups").Count -eq 1)
+    # outro PC com placa igual na mesma pasta: nunca misturar
+    $null = New-Item -ItemType Directory "$tmp\dois\backups\$(Split-Path $n2 -Leaf)"; [IO.File]::WriteAllText("$tmp\dois\backups\$(Split-Path $n2 -Leaf)\placa.txt", "x`r`n`r`nAAAAAAAAAAAA`r`n"); $null = New-Item -ItemType Directory "$pb\logs"; [IO.File]::WriteAllText("$pb\logs\a.txt", 'um'); $null = New-Item -ItemType Directory "$tmp\dois\logs"; [IO.File]::WriteAllText("$tmp\dois\logs\a.txt", 'outro')
+    Conferir 'mudar de pasta: falha nao apaga a origem' ((Falha { Move-MeusDados $pb "$tmp\nao<pode" }) -and (Test-Path -LiteralPath "$n2\revisao.txt") -and (Falha { Move-MeusDados $pb "$tmp\outra" { throw 'x' } }) -and (Test-Path -LiteralPath "$n2\revisao.txt"))
+    Move-MeusDados $pb "$tmp\dois"; $n3 = Find-PastaPlaca "$tmp\dois\backups" $idp
+    Conferir 'mudar de pasta: leva tudo e nao mistura PCs' ((Split-Path $n3 -Leaf) -like '* (2)' -and @(Get-Pontos $n3).Count -eq 1 -and [IO.File]::ReadAllText("$tmp\dois\logs\a.txt") -eq 'outro' -and [IO.File]::ReadAllText("$tmp\dois\logs\a (2).txt") -eq 'um' -and -not (Test-Path -LiteralPath "$pb\backups") -and -not (Test-Path -LiteralPath "$pb\logs"))
+    $null = New-Item -ItemType Directory "$pb\logs"; $null = cmd /c mklink /J "$pb\logs\fora" "$tmp\dois"; Conferir 'mudar de pasta: atalho para fora e recusado' (Falha { Move-MeusDados $pb "$tmp\outra2" }); cmd /c rmdir "$pb\logs\fora"
+    Conferir 'pasta escolhida: uma so, sem repetir o nome' ((Get-PastaEscolhida 'E:\') -eq 'E:\Darzek' -and (Get-PastaEscolhida 'E:\x\Darzek') -eq 'E:\x\Darzek' -and (Get-PastaEscolhida "E:\x\$NomeAntigo (TESTE)" "$NomePerfil0 (TESTE)") -eq "E:\x\$NomeAntigo (TESTE)")
+    $odAntes = $env:OneDrive; $env:OneDrive = "$tmp\Nuvem"; Conferir 'pasta escolhida: percebe o OneDrive' ((Test-PastaNuvem "$tmp\Nuvem\Docs") -and -not (Test-PastaNuvem "$tmp\Nuvem2\Docs")); $env:OneDrive = $odAntes
+    # dados em outra pasta: apagar tudo tira de la tambem, e a pasta criada some
+    & $monta; $fora = "$tmp\meus [3]"; foreach ($r in 'logs\painel_20260101_000000_1.txt', 'backups\Minha placa\placa.txt', 'backups\Minha placa\2026-01-01 00h00m00 - X\ponto.json') { $null = [IO.Directory]::CreateDirectory((Split-Path "$fora\$r")); [IO.File]::WriteAllText("$fora\$r", "x`r`n0123456789AB`r`n") }
+    $null = Remove-MeusDados $ap 'registros', 'backups' $fora; Conferir 'apagar: a pasta escolhida some quando fica vazia' (-not (Test-Path -LiteralPath $fora) -and -not (Test-Path -LiteralPath "$ap\logs\atualizacao.txt"))
+    # atalho de pasta para fora: apagar nao pode atravessar
+    $longe = "$tmp\longe"; $null = New-Item -ItemType Directory $longe; Set-Content "$longe\ponto.json" 'precioso'; & $monta; $null = cmd /c mklink /J "$ap\backups\PLACA_0123456789AB\pontos\20260202_000000" "$longe"; $null = Remove-MeusDados $ap 'backups'
+    Conferir 'apagar: nao segue atalho para fora da pasta' (Test-Path "$longe\ponto.json"); cmd /c rmdir "$ap\backups\PLACA_0123456789AB\pontos\20260202_000000"
+    & $monta; foreach ($i in 1..40) { & $fz ('logs\painel_202602{0:00}_0000{1:00}_9.txt' -f (1 + $i % 28), $i) }; Limit-Registros $ap; $lg = @(Get-ChildItem -LiteralPath "$ap\logs" -File | ForEach-Object Name)
+    Conferir 'registros: ficam 30 e o que nao e do programa' (@($lg -like 'painel_*').Count -eq 30 -and $lg -contains 'minhas notas.txt' -and $lg -contains 'atualizacao.txt' -and $lg -notcontains 'painel_20260101_000000_1.txt')
+    & $monta; & $fz 'backups\PLACA_0123456789AB\tentativa.json'; Remove-Item -LiteralPath "$ap\backups\PLACA_0123456789AB\pontos\guardado por mim", "$ap\logs\minhas notas.txt", "$ap\relatorios\foto.txt" -Recurse; $null = Remove-MeusDados $ap 'registros', 'relatorios', 'pecas', 'preferencias', 'backups'
+    Conferir 'apagar tudo: so sobra o programa e o modo de teste' (((& $conta) -join ',') -eq 'config.json,painel.ps1' -and @(Get-ChildItem -LiteralPath $ap -Directory).Count -eq 0)
+    $S = @{ SemRastro = $true }; $antesCfg = if (Test-Path $ArqConfig) { [IO.File]::ReadAllText($ArqConfig) }; Save-Config 'zz' 1; Conferir 'apagar tudo: preferencia nao volta a ser gravada' ($antesCfg -eq $(if (Test-Path $ArqConfig) { [IO.File]::ReadAllText($ArqConfig) })); $S = $null
+    $sl = { param($a, $b) [pscustomobject]@{ DeviceLocator = $a; BankLabel = $b } }; Conferir 'memoria: canais pelo nome do slot' ((Get-Canais @((& $sl 'DIMM 0' 'P0 CHANNEL A'), (& $sl 'DIMM 0' 'P0 CHANNEL B'))) -eq 2 -and (Get-Canais @((& $sl 'DIMM_A1' ''), (& $sl 'DIMM_A2' ''))) -eq 1 -and (Get-Canais @((& $sl 'XYZ' ''))) -eq 0)
+    Conferir 'caminho curto sem o nome da pessoa' ((Get-CaminhoCurto "$env:USERPROFILE\Desktop\x") -eq '%USERPROFILE%\Desktop\x' -and (Get-CaminhoCurto 'F:\x') -eq 'F:\x' -and (Get-CaminhoCurto "$($env:USERPROFILE)2\x") -eq "$($env:USERPROFILE)2\x")
+    foreach ($sm in $EstilosSom.Keys | ForEach-Object { foreach ($x in 'inicio', 'pronto', 'aviso', 'erro', 'menu') { "$_\$x" } }) { $wv = [IO.File]::ReadAllBytes("$Kit\sons\$sm.wav"); Conferir "som: $sm.wav no formato certo" ([Text.Encoding]::ASCII.GetString($wv, 0, 4) -eq 'RIFF' -and [Text.Encoding]::ASCII.GetString($wv, 36, 4) -eq 'data' -and [BitConverter]::ToInt32($wv, 40) -eq $wv.Length - 44) }
+    # Pasta alteravel por outras contas
+    $pf = "$tmp\pasta fechada"; $null = New-Item -ItemType Directory $pf; Set-Content "$pf\painel.ps1" 'x'; $eu = "*$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+    $null = icacls $pf /inheritance:r /grant "${eu}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T; Conferir 'pasta: so leitura para os outros nao acusa' (-not (Test-PastaAberta $pf))
+    $null = icacls $pf /grant '*S-1-5-32-545:(OI)(CI)M'; Conferir 'pasta: Usuarios com escrita acusa' (Test-PastaAberta $pf)
+    $null = icacls $pf /remove '*S-1-5-32-545'; $null = icacls "$pf\painel.ps1" /grant '*S-1-1-0:W'; Conferir 'pasta: um arquivo aberto a todos acusa' (Test-PastaAberta $pf)
+
+    # Cartoes e nome curto
+    Conferir 'cartoes: ordem salva invalida e corrigida' (((Get-Ordem 'cftv, xx,cftv,jogos') -join ',') -eq 'cftv,jogos,xmp,virtual' -and ((Get-Ordem '') -join ',') -eq ($OrdemPadrao -join ','))
+    Conferir 'cartoes: sobe e desce' (((Move-Cartao $OrdemPadrao 'xmp' -1 @()) -join ',') -eq 'xmp,jogos,virtual,cftv' -and ((Move-Cartao $OrdemPadrao 'cftv' 1 @()) -join ',') -eq ($OrdemPadrao -join ','))
+    Conferir 'cartoes: pula o oculto' (((Move-Cartao $OrdemPadrao 'virtual' -1 @('xmp')) -join ',') -eq 'virtual,xmp,jogos,cftv')
+    Conferir 'nome curto da placa' ((Get-NomeCurto 'Gigabyte Technology Co., Ltd. B550M AORUS ELITE rev. 1.3') -eq 'Gigabyte B550M AORUS ELITE rev. 1.3' -and (Get-NomeCurto 'ASUSTeK COMPUTER INC. PRIME B450M-A') -eq 'ASUS PRIME B450M-A' -and (Get-NomeCurto 'Micro-Star International Co., Ltd. B450M PRO-VDH') -eq 'MSI B450M PRO-VDH' -and (Get-NomeCurto 'MACHINIST X99-RS9') -eq 'MACHINIST X99-RS9')
+
+    # Restos de versoes antigas
+    $rs = "$tmp\restos ação"; $rk = "$rs\programa"; $null = New-Item -ItemType Directory -Force "$rs\tools\win", "$rs\sons\suave", "$rs\mapas", "$rs\backups", "$rs\logs", $rk, "$rs\versao_anterior"
+    foreach ($f in 'painel.ps1', 'tuner_core.ps1', 'baixar_scewin.ps1', 'apagar.xaml', 'LICENSE', 'minhas_notas.txt', 'config.json', 'backups\b.txt', 'logs\atualizacao.txt', 'tools\win\LEIA-ME.txt', 'sons\suave\menu.wav', 'mapas\meu_mapa.json', 'Darzek.exe', 'programa\painel.ps1', 'programa\config.json') { Set-Content -LiteralPath "$rs\$f" 'x' }; Copy-Item "$Kit\restos.txt" $rk
+    $lr = { @(Get-ChildItem -LiteralPath $rs -Recurse -File | ForEach-Object { $_.FullName.Substring($rs.Length + 1) } | Sort-Object) -join ',' }; $r0 = & $lr
+    Remove-Restos $rs $rk; Conferir 'restos: sem troca completa, nao apaga nada' ((& $lr) -eq $r0)
+    Set-Content -LiteralPath "$rs\versao_anterior\painel.ps1" 'velho'; $pp = [IO.File]::Open("$rs\apagar.xaml", 'Open', 'Read', 'None'); Remove-Restos $rs $rk; $pp.Close(); Conferir 'restos: arquivo preso deixa a volta guardada e tenta depois' ((Test-Path -LiteralPath "$rs\versao_anterior\painel.ps1") -and (Test-Path -LiteralPath "$rs\apagar.xaml"))
+    Remove-Restos $rs $rk; Conferir 'restos: a raiz fica limpa, e o que e da pessoa fica' ((& $lr) -eq ((@('backups\b.txt', 'Darzek.exe', 'mapas\meu_mapa.json', 'minhas_notas.txt', 'programa\config.json', 'programa\logs\atualizacao.txt', 'programa\painel.ps1', 'programa\restos.txt') | Sort-Object) -join ',') -and -not (Test-Path -LiteralPath "$rs\tools") -and -not (Test-Path -LiteralPath "$rs\sons") -and -not (Test-Path -LiteralPath "$rs\logs"))
+    $null = New-Item -ItemType Directory -Force "$rs\versao_anterior\programa"; Set-Content -LiteralPath "$rs\versao_anterior\programa\painel.ps1" 'velho'; Set-Content -LiteralPath "$rs\LICENSE" 'da pessoa'; Remove-Restos $rs $rk; Conferir 'restos: entre versoes novas, so a anterior sai' ((Test-Path -LiteralPath "$rs\LICENSE") -and -not (Test-Path -LiteralPath "$rs\versao_anterior"))
+    if (Test-Path "$(Split-Path $Kit)\gerar_pacote.ps1") { $lst = [IO.File]::ReadAllText("$(Split-Path $Kit)\gerar_pacote.ps1"); Conferir 'restos: nada aposentado voltou ao pacote' (-not ($Aposentados | Where-Object { $lst.Contains("'$_'") })) }
+
+    # Monitor: so numeros possiveis, ou -1 quando o Windows nao informa
+    Add-Type -AssemblyName System.Drawing, PresentationFramework; if (-not ('Tuner.Telinha' -as [type])) { Add-Type -Path "$Kit\monitor.cs", "$Kit\visor.cs", "$Kit\telinha.cs" -ReferencedAssemblies PresentationFramework, PresentationCore, WindowsBase, System.Xaml, System.Drawing, System.Management }
+    # visor: o que vai pelo cabo. Nada e enviado aqui.
+    $im = New-Object byte[] 921600; (New-Object Random 3).NextBytes($im); $g4 = $im; foreach ($q in 1..4) { $g4 = [Tuner.Visor]::Girar($g4, 1) }; $g3 = [Tuner.Visor]::Girar([Tuner.Visor]::Girar($im, 3), 1); $igual = { param($a, $b) [Linq.Enumerable]::SequenceEqual([byte[]]$a, [byte[]]$b) }
+    Conferir 'visor: quatro giros voltam ao comeco' ((& $igual $im $g4) -and (& $igual $im $g3) -and -not (& $igual $im ([Tuner.Visor]::Girar($im, 1))))
+    $pr = New-Object byte[] 921600; $um = New-Object byte[] 921600; $um[4 * (480 * 3 + 5)] = 9; $um[4 * (480 * 3 + 400) + 2] = 7; $df = [Tuner.Visor]::Diferenca($pr, $um)
+    Conferir 'visor: manda so os pontos que mudaram, com a posicao certa' ($df.Length -eq 16 -and ("$($df[0..7])" -eq '0 5 165 0 1 9 0 0') -and ("$($df[8..15])" -eq '0 7 48 0 1 0 0 7') -and [Tuner.Visor]::Diferenca($um, $um).Length -eq 0)
+    $solto = @(foreach ($tn in @(1..6) + @(244..252) + @(494..501) + @(743..750)) { $f = [Tuner.Visor]::Parte((New-Object byte[] $tn)); $li = @(for ($i = 0; $i -lt $f.Length; $i++) { if ($i % 250 -ne 249) { $f[$i] } }); if ($li.Count -ne $tn + 2 -or $li[-2] -ne 0xEF -or $li[-1] -ne 0x69) { $tn } })
+    Conferir 'visor: o fim da mensagem nunca cai no byte que ele ignora' (-not $solto -and "$([Tuner.Visor]::Cabeca(16, 258))" -eq '204 239 105 0 0 0 18 0 0 0 0 0 1 2')
+    $pv = { param($l) ConvertTo-Visor @($l | ForEach-Object { [pscustomobject]@{ Name = $_[0]; PNPDeviceID = $_[1] } }) }; $v1 = & $pv @(@('Serial (COM3)', 'USB\VID_1A86&PID_CA21\CT21INCH'), @('Serial (COM4)', 'USB\VID_1D6B&PID_0121&MI_00\7&1')); $v2 = & $pv @(, @('Serial (COM3)', 'USB\VID_1A86&PID_CA21\CT21INCH')); $v3 = & $pv @(@('Serial (COM5)', 'USB\VID_1D6B&PID_0121&MI_00\7&1'), @('Serial (COM6)', 'USB\VID_1A86&PID_CA21\USB7INCH'))
+    Conferir 'visor: so aceita o modelo testado, e so com a tela acesa' ($v1.Tem -and $v1.Porta -eq 'COM4' -and $v2.Acorda -eq 'COM3' -and -not $v3.Acorda -and $v2.Tem -and -not $v2.Porta -and -not $v3.Tem -and -not $v3.Porta)
+    $pt = "$tmp\telas"; $null = [IO.Directory]::CreateDirectory($pt); $mt = @(Get-Telinhas $pt); $ruim = ConvertTo-Telinha ('{"Nome":"x","Cor":"red","Arquivo":"..\\..\\a.gif","Vel":99,"Pecas":[{"Tipo":"anel","Dado":"ghz","Tam":9999,"X":"a","Cor":"#12"},{"Tipo":"virus"},null]}' | ConvertFrom-Json) 'abc'
+    Conferir 'telinhas: arquivo mexido por fora nao passa dos limites' ($mt.Count -eq 5 -and $mt[1].Pecas[0].Dado -eq 'cpu' -and $ruim.Cor -eq '#221854' -and $ruim.Arquivo -eq '' -and $ruim.Vel -eq 2 -and @($ruim.Pecas).Count -eq 1 -and $ruim.Pecas[0].Dado -eq 'cpu' -and $ruim.Pecas[0].Tam -eq 236 -and $ruim.Pecas[0].X -eq 240 -and $ruim.Pecas[0].Cor -eq '#E8ECEF')
+    $fa = [regex]::Match([IO.File]::ReadAllText("$Kit\painel.ps1"), '(?ms)^function Get-Alinhado.*?^\}').Value; . ([scriptblock]::Create($fa)); $ou = @(@{ Meio = 150; Ini = 100; Fim = 200 }); $a1 = Get-Alinhado 243 20 20 @(); $a2 = Get-Alinhado 153 20 20 $ou; $a3 = Get-Alinhado 122 20 20 $ou; $a4 = Get-Alinhado 183 20 20 $ou; $a5 = Get-Alinhado 327 20 20 $ou; $a6 = Get-Alinhado 270 20 20 $ou
+    $tt = [IO.File]::ReadAllText("$Kit\painel.ps1"); Conferir 'telinhas: desfazer nao mexe em nome nem em identificador' ($tt.Contains('-ExcludeProperty Id, Nome | ConvertTo-Json -Depth 4 -Compress') -and $tt.Contains("-is [Windows.Controls.TextBox]) { return }"))
+    $gp = [regex]::Match($tt, "(?m)^\`$GruposPeca = .*$").Value; . ([scriptblock]::Create($gp)); $todos = @($GruposPeca.Values | ForEach-Object { $_ }); $falta = @(@($DadosPeca.Keys) + @($TiposPeca.Keys | Where-Object { $_ -ne 'numero' }) | Where-Object { $_ -notin $todos }); Conferir "telinhas: tudo o que da para por tem um botao $($falta -join ',')" (-not $falta -and $todos.Count -eq @($todos | Select-Object -Unique).Count)
+    Conferir 'telinhas: a peca gruda no meio, na linha das outras e do lado oposto' ($a1.Em -eq 240 -and $a2.Em -eq 150 -and $a3.Em -eq 120 -and $a3.Guia -eq 100 -and $a4.Em -eq 180 -and $a4.Guia -eq 200 -and $a5.Em -eq 330 -and $a6.Em -eq 270 -and $null -eq $a6.Guia)
+    $bm = New-Object Drawing.Bitmap 60, 40; $bm.SetPixel(30, 20, 'Red'); $bm.Save("$pt\foto.png", 'Png'); $bm.Dispose(); $ni = Import-ImagemTelinha $pt "$pt\foto.png"; [IO.File]::WriteAllText("$pt\falsa.gif", 'nao sou uma imagem, sou um texto'); $rec = try { $null = Import-ImagemTelinha $pt "$pt\falsa.gif"; '' } catch { "$($_.Exception.Message)" }
+    $c1 = $mt[0].psobject.Copy(); $c1.Id = '0123456789ab'; $c1.Nome = 'Minha'; $c1.Arquivo = $ni; $c1.Escuro = 0.35; $c1.Zoom = 2.5; $c1.PX = -0.4; $c1.Contorno = $false; Save-Telinha $pt $c1; $li = @(Get-Telinhas $pt)[-1]; $md = @(Get-MeusDados $pt | Where-Object Id -eq 'telinhas')[0].Quantos
+    Conferir 'telinhas: salva, le de volta igual e entra em Apagar meus dados' ($li.Nome -eq 'Minha' -and $li.Arquivo -eq $ni -and $li.Escuro -eq 0.35 -and $li.Zoom -eq 2.5 -and $li.PX -eq -0.4 -and -not $li.Contorno -and $mt[0].Zoom -eq 1 -and $mt[0].Contorno -and @($li.Pecas).Count -eq 5 -and $li.Pecas[3].Fina -and $li.Pecas[3].Tam -eq 132 -and $rec -match 'outro tipo' -and $md -eq 2)
+    $tl = [Tuner.Telinha]; $tl::Iniciar(); $boas = 0; $ck = New-Object Tuner.Cena; foreach ($m in $mt + $li) { $ck = New-Object Tuner.Cena; $ck.Cor = $m.Cor; if ($m.Arquivo) { $ck.Arquivo = "$pt\telinhas\imagens\$($m.Arquivo)" }; $ck.Pecas = [Tuner.Peca[]]@($m.Pecas | ForEach-Object { $o = New-Object Tuner.Peca; foreach ($np in 'Tipo', 'Dado', 'Texto', 'Cor', 'X', 'Y', 'Tam', 'Grosso', 'Vel', 'Fina', 'Nome') { $o.$np = $_.$np }; $o }); $tl::Atual = $ck; $n0 = $tl::Conta; $i = 0; while (($tl::Conta -lt $n0 + 3 -or $tl::Carregando) -and $i++ -lt 60) { Start-Sleep -Milliseconds 40 }; $soma = 0; $vi = $tl::Vista; if ($vi) { for ($z = 0; $z -lt 921600; $z += 4001) { $soma += $vi[$z] } }; if ($soma -gt 300 -and -not $tl::Erro -and -not $tl::ErroFundo) { $boas++ } }
+    $ho = $ck.Pecas | Where-Object Tipo -eq 'hora'; $ac = $tl::Achar($ho.X, $ho.Y); $an = $tl::Achar(240, 26); Conferir 'telinhas: desenha os modelos e a foto, e o clique acha a peca certa' ($boas -eq 6 -and $ac.Tipo -eq 'hora' -and $an.Tipo -eq 'cometa' -and -not $tl::Achar(20, 20)); $tl::Parar(); Remove-Telinha $pt $li; Conferir 'telinhas: apagar leva a imagem junto, e so o motor parado solta a leitura' (-not (Get-ChildItem -LiteralPath "$pt\telinhas\imagens") -and @(Get-Telinhas $pt).Count -eq 5 -and -not $tl::Rodando); [Tuner.Monitor]::Parar()   # sem espera: a leitura antiga ainda esta terminando, e nao pode derrubar a nova
+    # foto larga: vermelho a esquerda, azul a direita. Centro = metade de cada; toda para um lado = uma cor so; afastada = borda preta
+    $bm = New-Object Drawing.Bitmap 960, 480; $gf = [Drawing.Graphics]::FromImage($bm); $gf.FillRectangle([Drawing.Brushes]::Red, 0, 0, 480, 480); $gf.FillRectangle([Drawing.Brushes]::Blue, 480, 0, 480, 480); $gf.Dispose(); $bm.Save("$pt\larga.png", 'Png'); $bm.Dispose()
+    $ck = New-Object Tuner.Cena; $ck.Arquivo = "$pt\larga.png"; $tl::Atual = $ck; $tl::Iniciar(); $cor = { param($x, $y) $n0 = $tl::Conta; $i = 0; while (($tl::Conta -lt $n0 + 14 -or $tl::Carregando) -and $i++ -lt 80) { Start-Sleep -Milliseconds 40 }; $v = $tl::Vista; $o = 4 * (480 * $y + $x); "$([int]($v[$o + 2] -gt 200))$([int]($v[$o] -gt 200))" }
+    $f1 = (& $cor 60 240) + (& $cor 420 240); $ck.PX = 1; $f2 = (& $cor 60 240) + (& $cor 420 240); $ck.PX = 0; $tl::Arrastar($ck, 240, 0); $f3 = (& $cor 60 240) + (& $cor 420 240); $ck.Zoom = 0.5; $ck.PX = 0; $f4 = (& $cor 60 240) + (& $cor 60 40); $tl::Parar(); [Tuner.Monitor]::Parar()
+    Conferir "telinhas: a foto anda, aproxima e afasta $f1 $f2 $f3 $f4" ($f1 -eq '1001' -and $f2 -eq '0101' -and $f3 -eq '1010' -and $f4 -eq '1000')
+    # cada efeito aparece, e sozinho nao pesa a ponto de travar o visor
+    $tl::Iniciar(); $pesos = @(foreach ($e in 'cometa', 'estrelas', 'faiscas', 'ponteiros', 'segundos', 'ondas', 'neve', 'chuva', 'petalas') { $ck = New-Object Tuner.Cena; $ck.Cor = '#000000'; $o = New-Object Tuner.Peca; $o.Tipo = $e; $o.Dado = 'seg'; $o.Tam = $(if ($o.Redonda) { 180 } else { 60 }); $ck.Pecas = [Tuner.Peca[]]@($o); $tl::Atual = $ck; $n0 = $tl::Conta; Start-Sleep -Milliseconds 700; $v = $tl::Vista; $ac = 0; for ($z = 1; $z -lt 921600; $z += 36) { if ($v[$z] -gt 60) { $ac++ } }; [pscustomobject]@{ E = $e; Aceso = $ac; Peso = [int]$tl::Peso } }); $tl::Parar(); [Tuner.Monitor]::Parar(); $mau = @($pesos | Where-Object { $_.Aceso -lt 3 -or $_.Peso -gt 45 })
+    Conferir "telinhas: todo efeito aparece e e leve $(($pesos | ForEach-Object { "$($_.E)=$($_.Peso)" }) -join ' ') $(($mau | ForEach-Object E) -join ',')" (-not $mau)
+    $bm = New-Object Drawing.Bitmap 4000, 3000; $gf = [Drawing.Graphics]::FromImage($bm); $gf.Clear([Drawing.Color]::Green); $gf.Dispose(); $bm.Save("$pt\grande.png", 'Png'); $bm.Dispose(); $gr = Import-ImagemTelinha $pt "$pt\grande.png"; $im = [Drawing.Image]::FromFile("$pt\telinhas\imagens\$gr"); $gm = "$($im.Width)x$($im.Height)"; $im.Dispose()
+    Conferir 'telinhas: foto enorme e reduzida uma vez so' ($gr -like '*.jpg' -and $gm -eq '2560x1920' -and (Import-ImagemTelinha $pt "$pt\grande.png") -eq $gr)
+    # voltar sozinha: a copia so tem o necessario, e a tarefa roda a copia, nunca a pasta da pessoa. Nada e registrado no Windows aqui.
+    $PastaSozinha = "$tmp\copia [1]"; $NoExe0 = $NoExe; $rz = $Raiz; $Raiz = "$tmp\raiz"; $NoExe = $false; $null = [IO.Directory]::CreateDirectory($Raiz); [IO.File]::WriteAllText("$Raiz\Darzek.exe", 'x'); Copy-Sozinha; $Raiz = $rz; $NoExe = $NoExe0
+    $og = [IO.File]::ReadAllText("$PastaSozinha\origem.json") | ConvertFrom-Json; $tem = @(Get-ChildItem -LiteralPath "$PastaSozinha\programa" | ForEach-Object Name | Sort-Object); $ta = New-TarefaSozinha "$PastaSozinha\Darzek.exe" "$env:USERDOMAIN\$env:USERNAME"
+    Conferir 'sozinha: a copia leva so o que usa' ("$tem" -eq "$($PartesSozinha | Sort-Object)" -and $og.versao -eq $Versao -and $og.config -eq $ArqConfig)
+    Conferir 'sozinha: a tarefa abre a copia protegida, ao entrar, sem limite de tempo' ($ta.Actions[0].Execute -eq "$PastaSozinha\Darzek.exe" -and $ta.Actions[0].Arguments -eq '-SoTelinha' -and "$($ta.Principal.RunLevel)" -eq 'Highest' -and $ta.Settings.ExecutionTimeLimit -eq 'PT0S' -and [regex]::Match([IO.File]::ReadAllText("$Kit\sozinha.ps1"), "GetFolderPath\('ProgramFiles'\)").Success)
+    $fz = { param($n, $e, $c, $q) [pscustomobject]@{ TaskPath = '\'; TaskName = $n; State = $e; Actions = @([pscustomobject]@{ Execute = $c }); Triggers = @([pscustomobject]@{ CimClass = [pscustomobject]@{ CimClassName = $q } }) } }
+    $sf = Select-TarefaFabricante @((& $fz 'a' 'Running' '"C:\P F\PCYES\PCYES.exe"' 'MSFT_TaskLogonTrigger'), (& $fz 'b' 'Disabled' 'C:\PCYES.exe' 'MSFT_TaskLogonTrigger'), (& $fz 'c' 'Ready' 'C:\outroPCYES.exe' 'MSFT_TaskLogonTrigger'), (& $fz 'd' 'Ready' 'C:\PCYES.exe' 'MSFT_TaskDailyTrigger'))
+    $DesligadasSozinha = @('\a'); [IO.File]::WriteAllText("$PastaSozinha\origem.json", (Get-OrigemSozinha)); $lf = @(Read-DesligadasSozinha); $DesligadasSozinha = @(); Conferir 'sozinha: so desliga o inicio do programa da fabricante, e lembra qual foi' ("$sf" -eq '\a' -and "$lf" -eq '\a' -and '\Pasta\Nome x' -replace '^.*\\' -eq 'Nome x' -and ('\Pasta\Nome x' -replace '[^\\]+$') -eq '\Pasta\')
+    $sa = New-Object Threading.EventWaitHandle $false, 'ManualReset', 'BIOS1Teste.Sair'; $SinalSozinha = 'BIOS1Teste'; $taK = ${function:Test-Admin}; function Test-Admin { $false }; $p1 = Parar-Sozinha; $t1 = Test-Sozinha; $m1 = $sa.WaitOne(0); function Test-Admin { $true }; $p2 = Parar-Sozinha; $m2 = $sa.WaitOne(0); $sa.Dispose(); ${function:Test-Admin} = $taK
+    Conferir 'sozinha: sem administrador, ninguem encerra a telinha que esta no visor' (-not $p1 -and -not $t1 -and -not $m1 -and $p2 -and $m2)
+    Save-LuzApagada $true; $l1 = Test-LuzApagada; $Raiz = "$tmp\raiz"; $NoExe = $false; Copy-Sozinha; $l2 = Test-LuzApagada; Save-LuzApagada $false; $l3 = Test-LuzApagada; Copy-Sozinha; $l4 = Test-LuzApagada; $Raiz = $rz; $NoExe = $NoExe0
+    Conferir 'sozinha: tela apagada continua apagada, inclusive ao atualizar o programa' ($l1 -and $l2 -and -not $l3 -and -not $l4)
+    $i1 = New-TarefaInicio 'C:\Program Files\X\a.exe' $true "$env:USERDOMAIN\$env:USERNAME"; $i2 = New-TarefaInicio 'C:\Uma pasta\a.exe' $false "$env:USERDOMAIN\$env:USERNAME"
+    Conferir 'inicio: so o instalado abre sem perguntar; o da pasta passa pelo Windows' ("$($i1.Principal.RunLevel)" -eq 'Highest' -and $i1.Actions[0].Execute -eq 'C:\Program Files\X\a.exe' -and -not $i1.Actions[0].Arguments -and "$($i2.Principal.RunLevel)" -eq 'Limited' -and $i2.Actions[0].Execute -like '*\explorer.exe' -and $i2.Actions[0].Arguments -eq '"C:\Uma pasta\a.exe"')
+    Remove-PastaSozinha; Conferir 'sozinha: tirar apaga a copia inteira' (-not (Test-Path -LiteralPath $PastaSozinha))
+    [Tuner.Monitor]::Iniciar(); $i = 0; while (-not [Tuner.Monitor]::Ultima -and $i -lt 40) { Start-Sleep -Milliseconds 150; $i++ }; $ma = [Tuner.Monitor]::Ultima; [Tuner.Monitor]::Parar()
+    Conferir 'monitor: processador, nucleos e memoria plausiveis' ($ma -and $ma.Cpu -ge 0 -and $ma.Cpu -le 100 -and $ma.Nucleos.Count -eq [Environment]::ProcessorCount -and -not ($ma.Nucleos | Where-Object { $_ -lt 0 -or $_ -gt 100 }) -and $ma.MemUso -gt 0 -and $ma.MemUso -lt $ma.MemTotal)
+    $nf = [int](Get-CimInstance Win32_Processor -Property NumberOfCores | Measure-Object NumberOfCores -Sum).Sum; Conferir 'monitor: cada thread no seu nucleo, com a velocidade dele' (@($ma.NucleoDe | Select-Object -Unique).Count -eq $nf -and $ma.NucleoDe.Count -eq $ma.Nucleos.Count -and $ma.MhzNucleo.Count -eq $ma.Nucleos.Count -and -not ($ma.MhzNucleo | Where-Object { $_ -lt 100 -or $_ -gt 9000 }) -and $ma.Mhz -gt 100)
+    $fm = [IO.File]::ReadAllText("$Kit\monitor.cs"); $met = @([regex]::Matches($fm, '(?:InvokeMethod|GetMethodParameters)\("(\w+)"') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    Conferir 'temperatura: so a funcao de leitura da placa, e so em placa conferida' ("$met" -eq 'ZFCGetCurrentTemp' -and $fm -notmatch 'ZFCSet|MEMWrite|PCIWrite|PIOWrite|SMBWrite' -and (Get-SensorCpu 'Gigabyte Technology Co., Ltd.', 'B550M AORUS ELITE') -eq 2 -and (Get-SensorCpu 'Gigabyte Technology Co., Ltd.', 'B450M DS3H') -eq -1 -and (Get-SensorCpu 'ASUSTeK', 'B550M AORUS ELITE') -eq -1)
+    Conferir 'temperatura: valor impossivel vira sem leitura' ([Tuner.Monitor]::Grau(0) -eq -1 -and [Tuner.Monitor]::Grau(69) -eq 69 -and [Tuner.Monitor]::Grau(200) -eq -1 -and [Tuner.Monitor]::Grau(120) -eq -1 -and $ma.CpuTemp -eq -1)
+    $SensorCpu = 2; $mc = @(Get-Telinhas "$tmp\nada")[0].Pecas[2].Dado; $SensorCpu = -1; $mg = @(Get-Telinhas "$tmp\nada")[0].Pecas[2].Dado; Conferir 'telinhas: o modelo usa a temperatura do processador se a placa informar' ($mc -eq 'cputemp' -and $mg -eq 'gputemp')
+    Conferir 'monitor: placa de video plausivel ou sem leitura' (($ma.Gpu -eq -1 -or ($ma.Gpu -ge 0 -and $ma.Gpu -le 100)) -and ($ma.GpuTemp -eq -1 -or ($ma.GpuTemp -gt 5 -and $ma.GpuTemp -lt 130)) -and $ma.VramUso -le $ma.VramTotal)
+
+    # Partes e preferencias
+    $by = Read-Bytes 'sons/suave/menu.wav'; $a0 = [Convert]::ToBase64String($by); [Tuner.Barra]::Volume($by, 0.1); Conferir 'som: o volume muda o proprio som' ($by -is [byte[]] -and [Convert]::ToBase64String($by) -ne $a0)
+    $cfR = $ArqConfig; $ArqConfig = "$tmp\preso.json"; [IO.File]::WriteAllText($ArqConfig, '{"termos":"3","dados":"."}'); $pr = [IO.File]::Open($ArqConfig, 'Open', 'Read', 'None'); $deu = Falha { Save-Config 'som' $true }; $pr.Close()
+    Conferir 'preferencias: arquivo preso nao perde o que havia' ($deu -and (Read-Config).termos -eq '3'); Save-Config 'som' $true; Conferir 'preferencias: grava, e nao sobra arquivo' ((Read-Config).som -and (Read-Config).termos -eq '3' -and -not (Test-Path "$ArqConfig.novo")); $ArqConfig = $cfR
+    # Atalho de pasta plantado por outro programa: nada atravessa
+    $dv = "$tmp\desvio"; $null = New-Item -ItemType Directory -Force "$dv\de\relatorios", "$dv\de\backups\x\sub", "$dv\para\backups\x", "$dv\alheia"; Set-Content -LiteralPath "$dv\de\relatorios\p.config" 'x'
+    $null = New-Item -ItemType Junction "$dv\para\relatorios" -Target "$dv\alheia"; Conferir 'mover: atalho no destino barra' ((Falha { Move-MeusDados "$dv\de" "$dv\para" }) -and -not (Get-ChildItem "$dv\alheia") -and (Test-Path "$dv\de\relatorios\p.config"))
+    [IO.Directory]::Delete("$dv\para\relatorios"); Remove-Item -LiteralPath "$dv\de\relatorios" -Recurse; Set-Content -LiteralPath "$dv\de\backups\x\sub\p.config" 'x'; $null = New-Item -ItemType Junction "$dv\para\backups\x\sub" -Target "$dv\alheia"
+    Conferir 'mover: atalho mais fundo tambem barra' ((Falha { Move-MeusDados "$dv\de" "$dv\para" }) -and -not (Get-ChildItem "$dv\alheia") -and (Test-Path "$dv\de\backups\x\sub\p.config")); [IO.Directory]::Delete("$dv\para\backups\x\sub")
+    Set-Content -LiteralPath "$dv\alheia\meu.txt" 'x'; Remove-Item -LiteralPath "$dv\de\backups" -Recurse; $null = New-Item -ItemType Junction "$dv\de\backups" -Target "$dv\alheia"; Conferir 'mover: atalho na origem barra' ((Falha { Move-MeusDados "$dv\de" "$dv\para" }) -and (Test-Path "$dv\alheia\meu.txt")); [IO.Directory]::Delete("$dv\de\backups")
+
+    if ($Parte -eq 'tudo') { Testar-Exe }
+    Write-Host "`n$script:n testes passaram." -ForegroundColor Green
+} finally { Remove-Item $tmp -Recurse -Force }

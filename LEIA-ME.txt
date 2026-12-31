@@ -1,0 +1,19 @@
+Darzek
+
+PORTUGUÊS
+Abra "Darzek.exe" e aceite o pedido de administrador.
+Mantenha a pasta "programa" junto dele: é ali que tudo funciona.
+Privacidade, termos e licença estão na pasta "documentos".
+Se o antivírus barrar o .exe, abra programa\EXECUTAR_BIOS_TUNER.bat, que faz o mesmo.
+
+ESPAÑOL
+Abra "Darzek.exe" y acepte la solicitud de administrador.
+Mantenga la carpeta "programa" junto a él: ahí funciona todo.
+Privacidad, términos y licencia están en la carpeta "documentos".
+Si el antivirus bloquea el .exe, abra programa\EXECUTAR_BIOS_TUNER.bat, que hace lo mismo.
+
+ENGLISH
+Open "Darzek.exe" and accept the administrator request.
+Keep the "programa" folder next to it: that is where everything runs.
+Privacy, terms and license are in the "documentos" folder.
+If your antivirus blocks the .exe, open programa\EXECUTAR_BIOS_TUNER.bat, which does the same.
