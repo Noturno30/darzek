@@ -15,7 +15,7 @@ Mostra, em palavras simples, como estão a BIOS, a memória e a segurança do se
 
 > **Versão beta.** Existe um modo de teste, desligado, com ajustes **quase todos sem prova em placa real**: até agora, um ajuste em uma placa. Ele é só para desenvolvimento e pode deixar o PC sem ligar.
 
-Até a versão 0.66, chamava-se BIOS 1-Click Tuner. Quem usa uma versão antiga pode atualizar por dentro do programa.
+Até a versão 0.66, chamava-se BIOS 1-Click Tuner. Quem usa uma versão antiga pode instalar a nova por cima: as preferências continuam.
 
 ## O que ele mostra
 

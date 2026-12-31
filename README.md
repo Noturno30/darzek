@@ -15,7 +15,7 @@ Shows, in plain words, the state of your PC's BIOS, memory and security, without
 
 > **Beta.** There is a test mode, off by default, with changes that are **mostly unproven on real boards**: so far, one change on one board. It is for development only and can leave a PC unable to boot.
 
-Up to version 0.66 it was called BIOS 1-Click Tuner. Older versions can update from inside the program.
+Up to version 0.66 it was called BIOS 1-Click Tuner. If you have an older version, install the new one over it: your preferences are kept.
 
 ## What it shows
 
