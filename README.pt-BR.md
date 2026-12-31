@@ -1,6 +1,5 @@
-<p align="center"><img src="imagens/logo.png" width="112" alt="Logo do Darzek"></p>
-<h1 align="center">Darzek</h1>
-<p align="center"><b>Diagnóstico de PC e BIOS para Windows</b><br><a href="README.md">English</a> · Português</p>
+<h1 align="center"><img src="imagens/cartao-pt.png" width="860" alt="Darzek: diagnóstico de PC e BIOS para Windows"></h1>
+<p align="center"><a href="README.md">English</a> · Português</p>
 
 Mostra, em palavras simples, como estão a BIOS, a memória e a segurança do seu PC, sem entrar na BIOS. Gratuito e de código aberto.
 
