@@ -26,7 +26,9 @@ Up to version 0.66 it was called BIOS 1-Click Tuner. If you have an older versio
 - **Upgrade and Build a PC:** what limits the PC today, which processors fit your board and whether the power supply can handle it, with data from official pages.
 - **Business area:** checks each Secure Boot key on the board and saves a report per board.
 - **Guides:** more than 30 topics, such as Secure Boot, XMP and IOMMU, with the state of your own PC.
-- **Live monitor, game packages and program updates.**
+- **Live monitor:** processor, graphics card, memory, disks and network, in real time.
+
+In a separate menu group, **Windows programs**, and only if you ask: it installs the Microsoft packages that games use and updates the programs on the PC.
 
 Available in 12 languages. Detail levels, from Beginner to Nerd, change how much the screen shows.
 

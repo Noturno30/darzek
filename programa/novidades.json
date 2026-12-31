@@ -1,5 +1,31 @@
 [
  {
+  "versao": "0.69",
+  "data": "2026-12-31",
+  "titulo": "Instalador em mais idiomas",
+  "resumo": "O instalador agora pergunta o idioma e mostra os termos em dez opções.",
+  "novo": [
+   "Quem atualiza recebe, uma vez, a oferta de escolher o menu e ver o tutorial.",
+   "Meus pentes estão nos slots certos? mostra um desenho de como está e do recomendado."
+  ],
+  "melhorado": [
+   "Pacotes para jogos e Atualizar programas ganharam um grupo próprio no menu: Programas do Windows.",
+   "A leitura com o CPU-Z mostra a porcentagem e o tempo.",
+   "Meu monitor usa a frequência máxima? mostra o caminho exato nas Configurações do Windows.",
+   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa."
+  ],
+  "corrigido": [
+   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.",
+   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.",
+   "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes."
+  ],
+  "abre": [
+   "BtPersonalizar",
+   "BtResolverMenu",
+   "BtComponentes"
+  ]
+ },
+ {
   "versao": "0.68",
   "data": "2026-12-31",
   "titulo": "A telinha volta sozinha de novo",

@@ -61,6 +61,25 @@ function Request-ChavesWindows {
     if (-not $t -or "$($t.State)" -eq 'Disabled') { throw 'A tarefa do Windows que atualiza as chaves não existe ou está desligada. Instale as atualizações do Windows e tente de novo.' }
     Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot' -Name AvailableUpdates -Value 0x5944 -Type DWord -ErrorAction Stop; $t | Start-ScheduledTask -ErrorAction Stop
 }
+# --- Backup das chaves fora do disco do Windows ---
+function Get-DiscoDaLetra([string]$letra) { try { [int](Get-Partition -DriveLetter $letra -ErrorAction Stop).DiskNumber } catch { -1 } }
+# Por que a pasta nao serve. Vazio = serve. Outra letra no mesmo disco nao vale: se ele nao abrir, a copia vai junto.
+function Get-RecusaDisco([string]$pasta) {
+    if ($pasta -like '\\*') { return }
+    $l = "$pasta"[0]; $tipo = try { "$(([IO.DriveInfo]"$l").DriveType)" } catch { '' }; if ($tipo -in 'Network', 'Removable') { return }
+    $a = Get-DiscoDaLetra $l; $w = Get-DiscoDaLetra $env:SystemDrive[0]
+    if ($a -lt 0 -or $w -lt 0) { 'Não consegui confirmar em que disco essa pasta fica. Escolha um pendrive ou um HD externo.' } elseif ($a -eq $w) { 'Essa pasta fica no mesmo disco do Windows. Escolha um pendrive, um HD externo, um segundo disco ou uma pasta de rede.' }
+}
+# As chaves como estao, o relatorio e o SHA-256 de cada arquivo, relidos do destino. Devolve a pasta criada.
+function Save-BackupChaves([string]$onde, $d, $a, [string]$etiqueta) {
+    if (-not $a.Certa) { throw 'Sem uma leitura completa, não dá para guardar as chaves.' }
+    $p = "$($onde.TrimEnd('\'))\Darzek - chaves $(Get-NomeLimpo $d.PlacaNome) $(Get-Date -Format 'yyyyMMdd_HHmmss')"; $null = [IO.Directory]::CreateDirectory($p); $l = @()
+    foreach ($i in $a.Itens | Where-Object Tem) {
+        $b = Get-Var $i.Nome; if (-not $b) { throw 'Sem uma leitura completa, não dá para guardar as chaves.' }; $f = "$p\$($i.Nome).bin"; [IO.File]::WriteAllBytes($f, $b); $h = Get-HashBytes $b
+        if ((Get-HashBytes ([IO.File]::ReadAllBytes($f))) -ne $h) { throw 'A cópia não ficou igual às chaves da placa.' }; $l += "$h  $($i.Nome).bin"
+    }
+    [IO.File]::WriteAllLines("$p\SHA256SUMS.txt", [string[]]$l); [IO.File]::WriteAllText("$p\relatorio.txt", (T (New-RelatorioPlaca $d $a $etiqueta @())), [Text.UTF8Encoding]::new($true)); $p
+}
 function Get-LinhasChaves($a) { foreach ($i in $a.Itens) { "$($i.Nome): $($i.Diz)"; if ($i.Nome -ne 'dbx') { foreach ($c in $i.Certs) { "    $($c.Nome), até $($c.Ate.ToString('dd/MM/yyyy'))" } } } }
 # Um arquivo por placa. A etiqueta e o que o tecnico digitar; o programa nao poe numero de serie.
 function New-RelatorioPlaca($d, $a, [string]$etiqueta, [string[]]$antes) {

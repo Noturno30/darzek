@@ -7,6 +7,8 @@ $PartesSozinha = 'painel.ps1', 'idiomas.ps1', 'telinhas.ps1', 'sozinha.ps1', 'mo
 # So como administrador, como o programa sempre roda: uma copia de ensaio, sem essa permissao, nao mexe na telinha de verdade.
 function Test-Tarefa([string]$nome) { (Test-Admin) -and (Test-Path -LiteralPath "$([Environment]::GetFolderPath('System'))\Tasks\$nome") }
 function Test-Sozinha { Test-Tarefa $NomeSozinha }
+# As instalacoes deste PC dividem uma telinha so. E desta quando foi ela que ligou, ou quando a que ligou nao existe mais.
+function Test-SozinhaMinha { $o = try { [IO.File]::ReadAllText("$PastaSozinha\origem.json") | ConvertFrom-Json } catch { }; -not $o.config -or $o.config -eq $ArqConfig -or ($o.abrir -and -not (Test-Path -LiteralPath $o.abrir)) }
 function Test-SozinhaAberta { try { ([Threading.Mutex]::OpenExisting($SinalSozinha)).Dispose(); $true } catch { $false } }
 # Pede para a que esta aberta sair, e espera soltar o visor. Devolve se havia uma.
 function Parar-Sozinha {
@@ -71,7 +73,7 @@ function Iniciar-Sozinha([switch]$SemIcone) {
         # a pasta do programa foi apagada: a tarefa sai junto. Disco desligado so espera a proxima vez.
         if (-not (Test-Path -LiteralPath $o.config)) { if (Test-Path -LiteralPath ([IO.Path]::GetPathRoot($o.config))) { Unregister-ScheduledTask -TaskName $NomeSozinha -Confirm:$false -ErrorAction SilentlyContinue }; return }
         $PastaSozinha = $Raiz; $ArqConfig = $o.config; $Dados = $o.dados; $SensorCpu = [int]$o.sensor; Set-Idioma (Get-IdiomaInicial); Add-Motor; $tl = [Tuner.Telinha]; [Tuner.Monitor]::Sensor = $SensorCpu
-        $i = Get-Idioma $Idioma; if ($i) { $tl::Cultura = [Globalization.CultureInfo]::GetCultureInfo($i.Cultura) }; $cf = Ler-ConfigVisor; $tl::Angulo = $cf.Angulo; $tl::Luz = $cf.Brilho; $tl::Apagada = Test-LuzApagada
+        $i = Get-Idioma $Idioma; if ($i) { $tl::Cultura = [Globalization.CultureInfo]::GetCultureInfo($i.Cultura) }; $cf = Ler-ConfigVisor; $tl::Angulo = $cf.Angulo; $tl::Luz = $cf.Brilho; $tl::Apagada = Test-LuzApagada; $tl::Despedida = T 'Deixe uma estrela no GitHub'
         $ja = @(Get-Telinhas $Dados); $t = $ja | Where-Object Id -eq $cf.Telinha; if (-not $t) { $t = $ja[0] }; $tl::Atual = Novo-CenaMotor $t; $tl::Iniciar()
         $ic = New-Object Windows.Forms.NotifyIcon; $ic.Icon = New-Object Drawing.Icon (New-Object IO.MemoryStream (, (Read-Bytes 'darzek.ico'))); $ic.Text = T 'Telinha no visor'; $m = New-Object Windows.Forms.ContextMenuStrip; $ic.ContextMenuStrip = $m
         # instalado: abre direto, porque so administrador altera a pasta dele. Da pasta da pessoa: pelo Explorador, e o Windows pergunta

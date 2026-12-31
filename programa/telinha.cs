@@ -31,7 +31,7 @@ namespace Tuner
         static readonly object Trava = new object(); static Thread fio; static volatile bool roda, soltar; static volatile string porta;
         // Angulo em graus, para a direita: a bomba pode estar torta
         public static volatile Cena Atual = new Cena(); public static volatile byte[] Vista; public static volatile int Angulo, Luz = 80, Conta; public static volatile bool Apagada, Pausada; public static volatile string Erro = ""; public static double Peso;
-        public static CultureInfo Cultura = CultureInfo.CurrentCulture; public static string Despedida = "Darzek";
+        public static CultureInfo Cultura = CultureInfo.CurrentCulture; public static string Despedida = "GitHub";
         public static bool Rodando { get { return roda; } }
         public static bool NoVisor { get { return Visor.Ligado; } }
 
@@ -217,7 +217,21 @@ namespace Tuner
         public static void Ligar(string p) { Erro = ""; soltar = false; porta = p; }
         public static void Desligar() { soltar = true; }
         public static void Parar() { Thread f; lock (Trava) { if (!roda) return; roda = false; f = fio; } if (f != null && f != Thread.CurrentThread) f.Join(4000); filme = null; Vista = null; }
-        static byte[] Adeus(RenderTargetBitmap b) { Cena c = new Cena(); c.Cor = "#14181D"; Peca p = new Peca(); p.Tipo = "texto"; p.Texto = Despedida; p.Tam = 34; c.Pecas = new Peca[] { p }; Desenhar(b, c, DateTime.Now, 0); byte[] q = new byte[L * L * 4]; b.CopyPixels(q, L * 4, 0); return Virar(b, q); }
+        // a despedida: o logo, o nome e um convite discreto. O texto vem traduzido de quem chama.
+        const string LogoCima = "M21.364 80.429 L33.450 20.000 L63.450 20.000 C68.380 20.000 73.056 21.013 77.186 22.975 C81.316 24.938 84.814 27.809 87.461 31.410 C90.109 35.011 91.850 39.265 92.577 43.909 L74.594 53.131 C74.702 50.333 74.126 47.681 72.913 45.391 C71.700 43.101 69.885 41.238 67.615 39.954 C65.345 38.669 62.685 38.000 59.850 38.000 L47.850 38.000 L41.421 70.143 Z", LogoBaixo = "M20.164 86.429 L44.400 74.000 L52.650 74.000 C55.451 74.000 58.345 73.346 61.100 72.091 C63.855 70.835 66.396 69.012 68.521 66.767 C70.646 64.522 72.295 61.918 73.339 59.160 L92.963 49.096 C92.931 56.071 90.754 63.292 86.708 69.852 C82.662 76.411 76.927 82.014 70.226 85.955 C63.524 89.897 56.156 92.000 49.050 92.000 L19.050 92.000 Z";
+        public static void DesenharAdeus(RenderTargetBitmap b)
+        {
+            DrawingVisual v = new DrawingVisual(); using (DrawingContext d = v.RenderOpen())
+            {
+                d.DrawRectangle(Tinta("#0F172A", 255), null, new Rect(0, 0, L, L));
+                d.PushTransform(new MatrixTransform(2.6, 0, 0, 2.6, M - 56 * 2.6, 170 - 56 * 2.6)); d.DrawGeometry(Tinta("#F4F8FA", 255), null, Geometry.Parse(LogoCima)); d.DrawGeometry(Tinta("#3FD6EC", 255), null, Geometry.Parse(LogoBaixo)); d.Pop();
+                FormattedText n = F("Darzek", 54, false, Tinta("#F4F8FA", 255)); d.DrawText(n, new Point(M - n.Width / 2, 274));
+                double t = 25; FormattedText e = F("\u2605 " + Despedida, t, false, Tinta("#3FD6EC", 255)); while (e.Width > 370 && t > 14) e = F("\u2605 " + Despedida, t -= 1, false, Tinta("#3FD6EC", 255));
+                d.DrawText(e, new Point(M - e.Width / 2, 358));
+            }
+            b.Clear(); b.Render(v);
+        }
+        static byte[] Adeus(RenderTargetBitmap b) { DesenharAdeus(b); byte[] q = new byte[L * L * 4]; b.CopyPixels(q, L * 4, 0); return Virar(b, q); }
         // o visor e montado deitado: 270 graus e o em pe. De 90 em 90, so troca os pontos de lugar; fora disso, desenha girado.
         static RenderTargetBitmap torto;
         static byte[] Virar(RenderTargetBitmap b, byte[] q)

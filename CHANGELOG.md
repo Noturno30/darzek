@@ -2,6 +2,30 @@
 
 Generated from `programa/novidades.json`, the same text the program shows. In Portuguese. Up to 0.66, the program was called BIOS 1-Click Tuner; those versions were test builds and were not published here.
 
+## 0.69 (2026-12-31)
+
+**Instalador em mais idiomas**
+
+O instalador agora pergunta o idioma e mostra os termos em dez opções.
+
+### Novo
+
+- Quem atualiza recebe, uma vez, a oferta de escolher o menu e ver o tutorial.
+- Meus pentes estão nos slots certos? mostra um desenho de como está e do recomendado.
+
+### Melhorado
+
+- Pacotes para jogos e Atualizar programas ganharam um grupo próprio no menu: Programas do Windows.
+- A leitura com o CPU-Z mostra a porcentagem e o tempo.
+- Meu monitor usa a frequência máxima? mostra o caminho exato nas Configurações do Windows.
+- Na despedida, a telinha do water cooler mostra o logo e o nome do programa.
+
+### Corrigido
+
+- Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.
+- A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.
+- O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.
+
 ## 0.68 (2026-12-31)
 
 **A telinha volta sozinha de novo**

@@ -38,6 +38,10 @@ function ConvertFrom-CpuZ([string[]]$linhas) {
     [pscustomobject]@{ Pentes = @($pentes | Where-Object GB); Gpus = @($gpus | Where-Object Nome) }
 }
 
+# Anti-cheat que so roda com o jogo aberto. Com o GameGuard ativo, o CPU-Z abriu o driver e nao terminou (31/12/2026).
+function Get-JogoProtegido([string[]]$nomes = (Get-Process).ProcessName) { @($nomes | Where-Object { $_ -match '^(GameMon|EasyAntiCheat|BEService|xhunter)' })[0] }
+# Quanto mostrar em $s segundos, se da ultima vez levou $costuma. Desacelera perto do fim e nunca promete 100 antes da hora.
+function Get-Andamento([double]$s, [int]$costuma) { if ($costuma -lt 3) { $costuma = 20 }; [math]::Min(95, 95 * (1 - [math]::Exp(-2.2 * $s / $costuma))) }
 # Aceita .txt (relatorio pronto), .zip ou cpuz_x64.exe. Roda numa pasta temporaria e apaga tudo que criou.
 # $enquanto roda durante a espera, para a tela de quem chama nao congelar.
 function Get-DadosCpuZ([string]$arquivo, [scriptblock]$enquanto) {
@@ -55,7 +59,7 @@ function Get-DadosCpuZ([string]$arquivo, [scriptblock]$enquanto) {
             # -txt aceita so o nome: com um caminho, o CPU-Z termina sem erro e nao grava nada. O arquivo sai ao lado do exe.
             $rel = "$($exe.DirectoryName)\relatorio.txt"; $proc = Start-Process $exe.FullName -ArgumentList '-txt=relatorio' -PassThru
             $prazo = (Get-Date).AddSeconds(90); while (-not $proc.WaitForExit(40) -and (Get-Date) -lt $prazo) { if ($enquanto) { & $enquanto } }
-            if (-not $proc.HasExited) { $proc.Kill(); throw 'O CPU-Z demorou demais e foi fechado.' }
+            if (-not $proc.HasExited) { $proc.Kill(); throw 'O CPU-Z demorou demais e foi fechado. O driver dele pode ter ficado aberto: feche os jogos e reinicie o PC antes de tentar de novo.' }
             if (-not (Test-Path -LiteralPath $rel)) { throw 'O CPU-Z não gerou o relatório. Tente de novo ou use Escolher relatório .txt.' }
             $l = [IO.File]::ReadAllLines($rel, [Text.Encoding]::Default)
         } finally {

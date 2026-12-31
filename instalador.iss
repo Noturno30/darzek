@@ -26,8 +26,10 @@ WizardImageFile=instalador\lado_100.png,instalador\lado_150.png,instalador\lado_
 WizardSmallImageFile=instalador\topo_100.png,instalador\topo_150.png,instalador\topo_200.png
 WizardBackColor=#14181D
 WizardSmallImageBackColor=#14181D
-; o idioma vem do Windows; so pergunta se nao houver um igual
-ShowLanguageDialog=auto
+; sempre pergunta, ja com o do Windows marcado: quem quer ler os termos em outro idioma consegue. Na atualizacao, sem janelas, vale o da vez anterior
+ShowLanguageDialog=yes
+; todos na lista, mesmo que o Windows nao seja daquele idioma
+ShowUndisplayableLanguages=yes
 UninstallDisplayIcon={app}\{#Nome}.exe
 WizardStyle=modern dark windows11
 DisableWelcomePage=no
@@ -95,6 +97,7 @@ en.ClickFinish=Click Finish to close.
 pt.Estrela=★ Gostou? Dê uma estrela no GitHub
 es.Estrela=★ ¿Le gustó? Dele una estrella en GitHub
 en.Estrela=★ Like it? Give it a star on GitHub
+#include "instalador\idiomas.iss"
 [Tasks]
 Name: "mesa"; Description: "{cm:CreateDesktopIcon}"
 [Files]
@@ -115,17 +118,11 @@ Filename: "{app}\{#Nome}.exe"; Parameters: "-Novidades"; Flags: nowait runascurr
 Filename: "https://github.com/Noturno30/darzek"; Description: "{cm:Estrela}"; Flags: shellexec nowait postinstall skipifsilent unchecked runasoriginaluser
 #endif
 [UninstallRun]
-; a telinha que volta sozinha: encerra, tira a tarefa e a copia. Sem ela, os dois comandos nao fazem nada
-Filename: "{sys}\schtasks.exe"; Parameters: "/End /TN ""{#Nome} Telinha"""; Flags: runhidden; RunOnceId: "TelinhaFim"
-Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Nome} Telinha"""; Flags: runhidden; RunOnceId: "TelinhaTarefa"
+; a telinha que volta sozinha sai no [Code]: ela pode ser de uma copia em pasta
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Nome} Inicio"""; Flags: runhidden; RunOnceId: "Inicio"
 ; as do nome antigo, se o programa novo nunca chegou a abrir
-Filename: "{sys}\schtasks.exe"; Parameters: "/End /TN ""{#Antigo} Telinha"""; Flags: runhidden; RunOnceId: "TelinhaFim0"
-Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Antigo} Telinha"""; Flags: runhidden; RunOnceId: "TelinhaTarefa0"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Antigo} Inicio"""; Flags: runhidden; RunOnceId: "Inicio0"
 [UninstallDelete]
-Type: filesandordirs; Name: "{autopf}\{#Nome} Telinha"
-Type: filesandordirs; Name: "{autopf}\{#Antigo} Telinha"
 ; o que o programa cria aqui: atualizacao baixada e o atalho do menu dele
 Type: files; Name: "{app}\atualizacao_*.exe"
 Type: files; Name: "{commondesktop}\{#Nome}.lnk"
@@ -184,10 +181,28 @@ begin
   if PediuAbrir and not Terminou and FileExists(e) and not CheckForMutexes('BIOS1ClickTuner') then Exec(e, '', '', SW_SHOW, ewNoWait, r);
 end;
 
+{ a tarefa e a pasta da telinha sao uma so por PC. Se quem ligou foi uma copia em pasta, que continua no PC, ela fica }
+procedure TirarTelinha(Nome: String);
+var a: AnsiString; s, p: String; r, i: Integer;
+begin
+  p := ExpandConstant('{autopf}\') + Nome;
+  if LoadStringFromFile(p + '\origem.json', a) then begin
+    s := String(a); StringChangeEx(s, ' ', '', True);
+    if Pos('"instalado":false', s) > 0 then Exit;
+  end;
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "' + Nome + '"', '', SW_HIDE, ewWaitUntilTerminated, r);
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /F /TN "' + Nome + '"', '', SW_HIDE, ewWaitUntilTerminated, r);
+  for i := 1 to 10 do begin
+    if not DirExists(p) or DelTree(p, True, True, True) then Break;
+    Sleep(300);
+  end;
+end;
+
 { os dados da pessoa so saem se ela pedir: quem pergunta e o proprio programa. Sem janelas, ficam }
 procedure CurUninstallStepChanged(Passo: TUninstallStep);
 var r: Integer;
 begin
   if (Passo = usUninstall) and not UninstallSilent then
     Exec(ExpandConstant('{app}\{#Nome}.exe'), '-Desinstalando', '', SW_SHOW, ewWaitUntilTerminated, r);
+  if Passo = usUninstall then begin TirarTelinha('{#Nome} Telinha'); TirarTelinha('{#Antigo} Telinha'); end;
 end;

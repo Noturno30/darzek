@@ -31,9 +31,12 @@ Até a versão 0.66, chamava-se BIOS 1-Click Tuner. Quem usa uma versão antiga 
 - **Guias:** mais de 30 temas, como Secure Boot, XMP e IOMMU, em poucas linhas e com o estado do seu PC.
 - **Entrar na BIOS:** reinicia o PC direto nela, na hora que você escolher, sem apertar tecla. Também abre o menu do Windows para iniciar por um pendrive. Não muda nenhuma opção.
 - **Montar um PC:** escolha processador, placa-mãe, placa de vídeo, memória, SSD, cooler, gabinete e fonte, e veja se combinam. O banco tem 341 processadores, 89 placas de vídeo e 347 placas-mãe, com dados das páginas oficiais da AMD, da Intel, da NVIDIA e da ASUS.
+- **Peças:** guarda a lista neste PC e avisa quando algo muda.
+
+Em um grupo à parte do menu, **Programas do Windows**, e só se você pedir:
+
 - **Pacotes para jogos:** mostra quais Visual C++, DirectX antigo e .NET faltam ou estão desatualizados, e instala direto da Microsoft, se você confirmar.
 - **Atualizar programas:** lista os programas do PC com versão nova no `winget` e atualiza os que você marcar.
-- **Peças:** guarda a lista neste PC e avisa quando algo muda.
 
 Doze idiomas: português, espanhol e inglês, com as variantes de Portugal, da América Latina e do Reino Unido, mais chinês simplificado e tradicional, japonês, russo, alemão e francês. Os níveis, de Iniciante a Nerd, mudam o quanto a tela mostra; *Modo nerd* lista tudo o que o programa consegue ler, com busca; *Guias*, no menu, explica os termos.
 

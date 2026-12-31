@@ -78,29 +78,43 @@ function Suspend-Criptografia {
     }
 }
 
-# As mensagens saem pelo pipeline; o painel mostra no registro.
-function Install-Chaves($pasta) {
+# Os arquivos da Microsoft que vao para a placa, conferidos na hora: na versao em pasta, alguem poderia ter trocado um deles. Mudou com atualizar_chaves.ps1? Troque aqui tambem.
+$HashOficial = @{ db = '82569E1D45FF5FD40AB861E562113421410649E436F6BB0B6445310CF7A8C018'; dbx = '7FBF186E4D045556ED92F449234606943006A105D11D078B9271A794225FD338'; KEK = 'CC3A5DBC7B3AEC3B60C0DA33510BF93F402479BBF445DC360E6111AFA70C6342'; PK = '485ACA0CB5F875572C905E6F19EC0A249CF438B005A3E27257AC4BD3F56777BD' }
+function Get-HashBytes([byte[]]$b) { $h = [Security.Cryptography.SHA256]::Create(); try { [BitConverter]::ToString($h.ComputeHash($b)).Replace('-', '') } finally { $h.Dispose() } }
+function Read-ChaveOficial([string]$nome) { $b = Read-Bytes "chaves/$nome.bin"; if ((Get-HashBytes $b) -ne $HashOficial[$nome]) { throw "O arquivo da chave $nome não é o original da Microsoft. Nada foi gravado." }; , $b }
+# O que ficou diferente do esperado depois de gravar. Vazio = tudo certo.
+function Get-ProblemasChaves($of, [byte[]]$pk) {
+    $tem = @(Get-EslCerts (Get-Var PK) | ForEach-Object Thumbprint); if (-not $tem -or "$tem" -ne "$(@(Get-EslCerts $pk | ForEach-Object Thumbprint))") { 'PK' }
+    foreach ($n in 'KEK', 'db') { $f = @(Get-CertsFaltando $of[$n] (Get-Var $n)); if ($f) { "$n ($($f -join ', '))" } }
+}
+# As mensagens saem pelo pipeline; o painel mostra no registro. $propria: pergunta se pode criar uma PK so da placa; sem ela, nao cria.
+function Install-Chaves($pasta, [scriptblock]$propria) {
     if (-not $PermiteGravar) { throw 'Esta versão só faz diagnóstico.' }
+    $of = @{}; foreach ($n in 'db', 'dbx', 'KEK', 'PK') { $of[$n] = Read-ChaveOficial $n }
     foreach ($n in 'PK', 'KEK', 'db', 'dbx') { $b = Get-Var $n; if ($b) { [IO.File]::WriteAllBytes("$pasta\antes_$n.bin", $b) } }
-    if ((Get-SecureBootUEFI -Name SetupMode).Bytes[0] -ne 1) { throw 'A placa saiu do Setup Mode. Nada foi gravado.' }
+    if ((Get-SecureBootUEFI -Name SetupMode).Bytes[0] -ne 1 -or (Get-Var PK)) { throw 'A placa saiu do Setup Mode. Nada foi gravado.' }
     $hora = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-    $null = Set-SecureBootUEFI -Name db -Content (Read-Bytes 'chaves/db.bin') -Time $hora
-    try { $null = Set-SecureBootUEFI -Name dbx -Content (Read-Bytes 'chaves/dbx.bin') -Time $hora }
+    $null = Set-SecureBootUEFI -Name db -Content $of.db -Time $hora
+    try { $null = Set-SecureBootUEFI -Name dbx -Content $of.dbx -Time $hora }
     catch { "AVISO: a placa recusou a dbx (pode faltar espaço na NVRAM): $($_.Exception.Message)" }
-    $null = Set-SecureBootUEFI -Name KEK -Content (Read-Bytes 'chaves/KEK.bin') -Time $hora
+    $null = Set-SecureBootUEFI -Name KEK -Content $of.KEK -Time $hora
     # Confere antes da PK: depois dela a placa sai do Setup Mode.
-    if ((Get-CertsFaltando (Read-Bytes 'chaves/db.bin') (Get-Var db)) -or (Get-CertsFaltando (Read-Bytes 'chaves/KEK.bin') (Get-Var KEK))) {
+    if ((Get-CertsFaltando $of.db (Get-Var db)) -or (Get-CertsFaltando $of.KEK (Get-Var KEK))) {
         throw 'A placa não guardou db/KEK completas. A PK NÃO foi gravada; a placa continua em Setup Mode.'
     }
+    $pk = $of.PK
     try {
-        $null = Set-SecureBootUEFI -Name PK -Content (Read-Bytes 'chaves/PK.bin') -Time $hora
+        $null = Set-SecureBootUEFI -Name PK -Content $of.PK -Time $hora
         'PK oficial da Microsoft aceita.'
     } catch {
+        if (-not $propria -or -not (& $propria)) { throw 'A placa recusou a chave principal da Microsoft. A PK NÃO foi gravada; a placa continua em Setup Mode.' }
         'A placa exige PK assinada. Gerando uma PK única para ela...'
         New-PkAssinada $pasta $hora
-        $null = Set-SecureBootUEFI -Name PK -ContentFilePath "$pasta\PK.bin" -SignedFilePath "$pasta\PK.p7" -Time $hora
+        $null = Set-SecureBootUEFI -Name PK -ContentFilePath "$pasta\PK.bin" -SignedFilePath "$pasta\PK.p7" -Time $hora; $pk = [IO.File]::ReadAllBytes("$pasta\PK.bin")
     }
     if (-not (Get-Var PK)) { throw 'A PK não ficou gravada.' }
+    $ruim = @(Get-ProblemasChaves $of $pk); if ($ruim) { throw "A conferência final achou diferença em: $($ruim -join '; '). Não ligue o Secure Boot. Na BIOS, apague as chaves e tente de novo." }
+    if ((Get-SecureBootUEFI -Name SetupMode).Bytes[0] -ne 0) { 'AVISO: a placa ainda informa Setup Mode. Reinicie e confira de novo na Área da empresa antes de ligar o Secure Boot.' }
 }
 
 # --- Restos de versoes antigas ---

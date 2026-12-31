@@ -24,7 +24,7 @@
     </WrapPanel>
     <StackPanel x:Name="Lendo" Visibility="Collapsed" Margin="0,12,0,0">
       <TextBlock Foreground="{DynamicResource Destaque}" TextWrapping="Wrap" Text="Lendo os pentes com o CPU-Z. Pode levar até 1 minuto. Esta janela avisa quando terminar."/>
-      <ProgressBar Style="{DynamicResource Correndo}" Margin="0,8,0,0" AutomationProperties.Name="Lendo com o CPU-Z"/>
+      <DockPanel Margin="0,8,0,0"><TextBlock x:Name="TxCpuZ" DockPanel.Dock="Right" Foreground="#E8ECEF" MinWidth="120" TextAlignment="Right" Margin="12,0,0,0"/><ProgressBar x:Name="BarraCpuZ" Maximum="100" Height="6" VerticalAlignment="Center" BorderThickness="0" Background="#2C343D" Foreground="{DynamicResource Destaque}" AutomationProperties.Name="Lendo com o CPU-Z"/></DockPanel>
     </StackPanel>
 
     </StackPanel>

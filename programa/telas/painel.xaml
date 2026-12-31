@@ -142,13 +142,14 @@
           <Button x:Name="BtEntrar" Style="{StaticResource ItemMenu}" Tag="&#xE7E8;" Content="Entrar na BIOS" ToolTip="Reinicia o PC e abre a BIOS, sem apertar tecla"/>
           <Button x:Name="BtMonitor" Style="{StaticResource ItemMenu}" Tag="&#xE9D9;" Content="Monitor ao vivo" ToolTip="Processador, placa de vídeo, memória, discos e rede, em tempo real"/>
           <Button x:Name="BtMontar" Style="{StaticResource ItemMenu}" Tag="&#xE772;" Content="Montar um PC" ToolTip="Escolha as peças do zero e veja se combinam e qual fonte elas pedem"/>
-          <Button x:Name="BtPacotes" Style="{StaticResource ItemMenu}" Tag="&#xE7B8;" Content="Pacotes para jogos" ToolTip="Visual C++, DirectX e .NET: veja o que falta e instale da Microsoft"/>
-          <Button x:Name="BtProgramas" Style="{StaticResource ItemMenu}" Tag="&#xE71D;" Content="Atualizar programas" ToolTip="Procura versão nova dos programas deste PC. Usa a internet."/>
           <Button x:Name="BtVisor" Style="{StaticResource ItemMenu}" Tag="&#xE7F4;" Content="Visor do water cooler" ToolTip="Crie telinhas para o visor, com a hora e os números do PC"/>
           <Button x:Name="BtNerd" Style="{StaticResource ItemMenu}" Tag="&#xE943;" Content="Modo nerd" ToolTip="Tudo o que o programa consegue ler, em uma lista com busca"/>
           <Button x:Name="BtComponentes" Style="{StaticResource ItemMenu}" Tag="&#xE950;" Content="Peças do PC" ToolTip="Informe marca e detalhes das peças, leia os dados do pente com o CPU-Z ou refaça a análise"/>
           <Button x:Name="BtBios" Style="{StaticResource ItemMenu}" Tag="&#xE774;" Content="Procurar BIOS nova" ToolTip="Abre a página oficial da fabricante"/>
           <Button x:Name="BtEmpresa" Style="{StaticResource ItemMenu}" Tag="&#xE72E;" Content="Área da empresa" ToolTip="Chaves do Secure Boot: veja quais a placa tem, o que falta e salve um relatório"/>
+          <TextBlock Style="{StaticResource Rotulo}" Margin="12,14,0,2" Text="Programas do Windows"/>
+          <Button x:Name="BtPacotes" Style="{StaticResource ItemMenu}" Tag="&#xE7B8;" Content="Pacotes para jogos" ToolTip="Visual C++, DirectX e .NET: veja o que falta e instale da Microsoft"/>
+          <Button x:Name="BtProgramas" Style="{StaticResource ItemMenu}" Tag="&#xE71D;" Content="Atualizar programas" ToolTip="Procura versão nova dos programas deste PC. Usa a internet."/>
           <TextBlock x:Name="TxGrupoBackup" Style="{StaticResource Rotulo}" Margin="12,14,0,2" Text="Backup da BIOS"/>
           <Button x:Name="BtBackup" Style="{StaticResource ItemMenu}" Tag="&#xE74E;" Content="Fazer backup agora" ToolTip="Salva as opções da BIOS e a energia do Windows"/>
           <Button x:Name="BtRestaurar" Style="{StaticResource ItemMenu}" Tag="&#xE777;" Content="Restaurar backup"/>

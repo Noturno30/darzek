@@ -855,7 +855,7 @@ function Abrir-Componentes {
     $pp = $S.PecasProntas; if (-not $pp -or $pp.Rev -ne $S.Diag.Rev) { $pp = @{ Rev = $S.Diag.Rev; T = (Iniciar-Fundo { param($d) Get-Pecas $d } $S.Diag) } }
     if ($pp.T) { $ui.Status.Text = T 'Lendo tudo, aguarde...'; $x = $pp.T; $pp.T = $null; $S.PecasProntas = $null; $pp.Lista = @(Esperar-Fundo $x) }; $S.PecasProntas = $pp
     $w = Nova-Janela 'componentes'
-    $k = @{}; foreach ($n in 'TxResumo', 'TxMudou', 'BtCpuZ', 'BtArquivo', 'BtSite', 'CpPlaca', 'CpMemoria', 'CpVelocidade', 'CpOutros', 'BtRefazer', 'BtSalvar', 'Lendo') { $k[$n] = $w.FindName($n) }
+    $k = @{}; foreach ($n in 'TxResumo', 'TxMudou', 'BtCpuZ', 'BtArquivo', 'BtSite', 'CpPlaca', 'CpMemoria', 'CpVelocidade', 'CpOutros', 'BtRefazer', 'BtSalvar', 'Lendo', 'BarraCpuZ', 'TxCpuZ') { $k[$n] = $w.FindName($n) }
     $d = $S.Diag; $mesma = $S.Inv.Memoria -eq $d.PentesId
     $k.TxResumo.Text = T "Último registro: $($S.Inv.Data)"
     $alt = [double[]](0, 0, 0)   # cada cartao vai para a coluna mais curta
@@ -876,12 +876,14 @@ function Abrir-Componentes {
         })
     # a janela continua viva durante a leitura, mas nao deixa mexer nem fechar no meio
     $w.Add_Closing({ if ($S.LendoCpuZ) { $_.Cancel = $true } })
+    # o CPU-Z nao diz quanto falta: a conta usa o tempo da ultima leitura e so chega a 100 quando ele termina
+    $k.Anda = New-Object Windows.Threading.DispatcherTimer; $k.Anda.Interval = [TimeSpan]::FromMilliseconds(250); $k.Anda.Add_Tick({ $sg = $k.Desde.Elapsed.TotalSeconds; $k.BarraCpuZ.Value = Get-Andamento $sg $k.Costuma; $k.TxCpuZ.Text = T "Cerca de $([int]$k.BarraCpuZ.Value)%, $([int]$sg) s" })
     $ler = { param($arq)
-        $S.LendoCpuZ = $true; $w.Cursor = 'Wait'; $w.Content.IsEnabled = $false; $k.Lendo.Visibility = 'Visible'; $w.Dispatcher.Invoke([Action] {}, 'ContextIdle')
-        $volta = { $S.LendoCpuZ = $false; $w.Cursor = $null; $w.Content.IsEnabled = $true; $k.Lendo.Visibility = 'Collapsed' }
+        $S.LendoCpuZ = $true; $w.Cursor = 'Wait'; $w.Content.IsEnabled = $false; $k.Lendo.Visibility = 'Visible'; $k.Costuma = [int](Read-Config).cpuz_segundos; $k.Desde = [Diagnostics.Stopwatch]::StartNew(); $k.BarraCpuZ.Value = 0; $k.TxCpuZ.Text = ''; $k.Anda.Start(); $k.Lendo.BringIntoView(); $w.Dispatcher.Invoke([Action] {}, 'ContextIdle')
+        $volta = { $k.Anda.Stop(); $S.LendoCpuZ = $false; $w.Cursor = $null; $w.Content.IsEnabled = $true; $k.Lendo.Visibility = 'Collapsed' }
         try {
             $z = Esperar-Fundo (Iniciar-Fundo { param($a) Get-DadosCpuZ $a } $arq)
-            Save-Inventario $S.ArqInv $d $z $manual; & $volta; Registrar 'Dados do CPU-Z salvos.'
+            Save-Inventario $S.ArqInv $d $z $manual; $k.Anda.Stop(); $k.BarraCpuZ.Value = 100; $k.TxCpuZ.Text = '100%'; $w.Dispatcher.Invoke([Action] {}, 'ContextIdle'); if (-not $Demo -and $arq -notmatch '\.txt$') { Save-Config 'cpuz_segundos' ([math]::Max(3, [int]$k.Desde.Elapsed.TotalSeconds)) }; & $volta; Registrar 'Dados do CPU-Z salvos.'
             Mostrar-Leitura $z $d; $w.DialogResult = $true
         } catch { & $volta; Registrar "CPU-Z: $($_.Exception.Message)"; Avisar $_.Exception.Message 'Error' } }
     $k.BtArquivo.Add_Click({
@@ -899,6 +901,7 @@ function Abrir-Componentes {
                 $z = Find-CpuZ
                 if (-not $z) { Registrar 'O CPU-Z não foi instalado.'; Avisar 'O CPU-Z não foi instalado.' 'Warning'; return }
             }
+            if (Get-JogoProtegido) { Avisar 'O CPU-Z usa um driver próprio, e o anti-cheat pode travar a leitura ou fechar o jogo. Feche o jogo e tente de novo.' 'Warning' -Titulo 'Há um jogo com anti-cheat aberto'; return }
             if (Perguntar "Ler os dados da memória com o CPU-Z instalado?`n`nEle abre escondido por alguns segundos e usa um driver próprio. O relatório temporário é apagado.") { & $ler $z }
         })
     $w.ShowDialog()
@@ -958,15 +961,14 @@ function Aplicar([string]$perfil) {
     if (-not (Confirmar ("Vou fazer:`n`n- " + ($o -join "`n- ") + $(if ($p.Avisos) { "`n`nAtenção:`n- " + ($p.Avisos -join "`n- ") }) + $(if ($p.Chaves -or $p.Mudancas) { "`n`nPara desfazer: menu, Restaurar backup. Se o PC não ligar, limpe o CMOS (veja o manual da placa); isso devolve toda a BIOS ao padrão, inclusive RAID." }) + "`n`nContinuar?") $(if ($o.Count -eq 1) { 'Aplicar 1 ajuste' } else { "Aplicar $($o.Count) ajustes" }) 'Cancelar')) { Registrar 'Cancelado.'; return }
     if ($Demo) { Registrar "DEMO, nada gravado: $($o -join '; ')"; return }
 
-    if (($p.Chaves -or $p.Mudancas) -and -not (Perguntar-BitLocker)) { Registrar 'Cancelado.'; return }
+    if (($p.Chaves -and -not (Pedir-BackupChaves '')) -or (($p.Chaves -or $p.Mudancas) -and -not (Perguntar-BitLocker))) { Registrar 'Cancelado.'; return }
     $null = Novo-Ponto "Antes de: $($NomePerfil[$perfil])"   # se falhar, para aqui e nada muda
     try {
         $S.Mudei = $true
         if ($p.Chaves -or $p.Mudancas) { Suspend-Criptografia | ForEach-Object { Registrar $_ } }
         if ($p.Chaves) {
             # Antes do resto: se as chaves falharem, o Secure Boot nao pode ser ligado.
-            $pasta = "$($S.Pasta)\chaves_$(Get-Date -Format yyyyMMdd_HHmmss)"; $null = New-Item -ItemType Directory -Force $pasta
-            Install-Chaves $pasta | ForEach-Object { Registrar $_ }; Registrar 'Chaves instaladas.'
+            $null = Gravar-Chaves
         }
         $recusou = @(); $aceitas = @()
         if ($p.Mudancas -and $S.Nativo) {
@@ -1071,7 +1073,7 @@ $S.NaoLidas = @()
 function Marcar-Novidades { $n = $S.NaoLidas.Count; $ui.BtNovidades.Uid = if ($n) { 'novo' } else { '' }; [Windows.Automation.AutomationProperties]::SetHelpText($ui.BtNovidades, $(if ($n) { T "Versões não lidas: $n" } else { '' })) }
 function Iniciar-Novidades {
     $c = Read-Config; $v = @((Read-Texto 'novidades.json' | ConvertFrom-Json).versao); $S.NaoLidas = @(Get-NaoLidas $v "$($c.novidades_ate)" "$($c.novidades_faltam)" ([bool]$S.Novo))
-    if ("$($c.novidades_ate)" -ne $v[0]) { Save-Config 'novidades_ate' $v[0]; Save-Config 'novidades_faltam' ($S.NaoLidas -join ',') }; Marcar-Novidades
+    if ("$($c.novidades_ate)" -ne $v[0]) { $S.Atualizou = -not $S.Novo; Save-Config 'novidades_ate' $v[0]; Save-Config 'novidades_faltam' ($S.NaoLidas -join ',') }; Marcar-Novidades
 }
 function Ler-Novidade([string[]]$quais) { if (-not ($S.NaoLidas | Where-Object { $_ -in $quais })) { return }; $S.NaoLidas = @($S.NaoLidas | Where-Object { $_ -notin $quais }); if (-not $Demo) { Save-Config 'novidades_faltam' ($S.NaoLidas -join ',') }; Marcar-Novidades }
 $ui.BtNovidades.Add_Click({
@@ -1389,7 +1391,7 @@ function Ligar-Visor([switch]$Mantem) {   # -Mantem: assume o visor como ele est
 function Abrir-Telinhas {
     if ($S.Tel) { $j = $S.Tel.Janela; $null = [Tuner.Barra]::EnableWindow((New-Object Windows.Interop.WindowInteropHelper $j).Handle, $true); if ($j.WindowState -eq 'Minimized') { $j.WindowState = 'Normal' }; $null = $j.Activate(); return }
     Carregar-Motor; $w = Nova-Janela 'telinha' -Solta; $k = @{ Janela = $w; Sel = 'fundo'; Suja = $null; Vez = 0; Vista = $null; Pega = $null }; foreach ($n in 'Lista', 'Pecas', 'Ajustes', 'Minha', 'TxModelo', 'Marca', 'GuiaV', 'GuiaH', 'TxPeso', 'LuzPeso', 'TxVisor', 'BtLigar', 'Brilho', 'Aro', 'Grade', 'BtDesfazer', 'BtRefazer', 'Alca', 'Angulo', 'TxAngulo', 'TxBrilho', 'BtLuz', 'BtSoltar', 'CxSozinha') { $k[$n] = $w.FindName($n) }; $k.CxNome = $w.FindName('Nome')
-    $S.Tel = $k; $i = Get-Idioma $Idioma; if ($i) { [Tuner.Telinha]::Cultura = [Globalization.CultureInfo]::GetCultureInfo($i.Cultura) }; $cf = Ler-ConfigVisor; [Tuner.Telinha]::Angulo = $cf.Angulo; [Tuner.Telinha]::Luz = $cf.Brilho; $k.Tela = New-Object Windows.Media.Imaging.WriteableBitmap 480, 480, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32), $null; $w.FindName('Vista').Source = $k.Tela
+    $S.Tel = $k; $i = Get-Idioma $Idioma; if ($i) { [Tuner.Telinha]::Cultura = [Globalization.CultureInfo]::GetCultureInfo($i.Cultura) }; $cf = Ler-ConfigVisor; [Tuner.Telinha]::Angulo = $cf.Angulo; [Tuner.Telinha]::Luz = $cf.Brilho; [Tuner.Telinha]::Despedida = T 'Deixe uma estrela no GitHub'; $k.Tela = New-Object Windows.Media.Imaging.WriteableBitmap 480, 480, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32), $null; $w.FindName('Vista').Source = $k.Tela
     $ja = @(Get-Telinhas $Dados); $t = $ja | Where-Object Id -eq $cf.Telinha; if (-not $t) { $t = $ja[0] }; $k.Id = $t.Id; Escolher-Telinha $t; [Tuner.Telinha]::Iniciar()
     Mostrar-Novas $w.FindName('Novas')
     $k.CxNome.Add_TextChanged({ param($quem) $q = $S.Tel; if ($q.Nome -ne $quem.Text) { $q.Nome = $quem.Text; $q.Suja = Get-Date; foreach ($b in $q.Lista.Children) { if ($b.Tag.Id -eq $q.Id) { $b.Content = $quem.Text } } } })
@@ -1487,12 +1489,13 @@ function Abrir-Apagar {
             $c = New-Object Windows.Controls.CheckBox; $c.Tag = $d.Id; $c.Foreground = '#E8ECEF'; $c.Margin = '0,0,0,12'; $c.IsEnabled = $d.Quantos -gt 0; $c.IsChecked = $d.Quantos -gt 0 -and $d.Id -in 'registros', 'relatorios'
             $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '6,-2,0,0'; $n = Novo-Texto '' '#E8ECEF' 'SemiBold'; $n.Text = "$(T $NomeDado[$d.Id][0]) ($($d.Quantos))"; $x = Novo-Texto $NomeDado[$d.Id][1] $(if ($d.Id -eq 'backups') { $Cor.muda } else { '#B4BEC7' }); $x.FontSize = 13; $x.MaxWidth = 520
             $null = $sp.Children.Add($n); $null = $sp.Children.Add($x); $c.Content = $sp; [Windows.Automation.AutomationProperties]::SetName($c, "$($n.Text). $($x.Text)"); $null = $w.FindName('Opcoes').Children.Add($c); $c })
-    $bt = $w.FindName('BtApagar'); $tudo = $w.FindName('CxTudo'); $ver = { $m = @($caixas | Where-Object IsChecked); $bt.IsEnabled = $m.Count -gt 0; $tudo.IsChecked = $m.Count -gt 0 -and $m.Count -eq @($caixas | Where-Object IsEnabled).Count; $w.FindName('TxFecha').Visibility = if ('preferencias' -in @($m | ForEach-Object Tag)) { 'Visible' } else { 'Collapsed' } }; & $ver
+    $bt = $w.FindName('BtApagar'); $tudo = $w.FindName('CxTudo'); if ($Desinstalando) { $tudo.Content = T 'Tudo' }   # aqui nada recomeca: o programa esta saindo
+    $ver = { $m = @($caixas | Where-Object IsChecked); $bt.IsEnabled = $m.Count -gt 0; $tudo.IsChecked = $m.Count -gt 0 -and $m.Count -eq @($caixas | Where-Object IsEnabled).Count; $w.FindName('TxFecha').Visibility = if (-not $Desinstalando -and 'preferencias' -in @($m | ForEach-Object Tag)) { 'Visible' } else { 'Collapsed' } }; & $ver
     foreach ($c in $caixas) { $c.Add_Click($ver) }; $tudo.Add_Click({ $v = [bool]$tudo.IsChecked; foreach ($c in $caixas) { if ($c.IsEnabled) { $c.IsChecked = $v } }; & $ver })
     $bt.Add_Click({
             $quais = @($caixas | Where-Object IsChecked | ForEach-Object Tag)
             if (-not (Confirmar "Vou apagar:`n`n- $(($quais | ForEach-Object { T $NomeDado[$_][0] }) -join "`n- ")`n`nTudo some de vez, sem passar pela Lixeira.$(if (Test-PastaNuvem $Dados) { " A pasta é do OneDrive, então a lixeira dele pode guardar uma cópia por um tempo." }) Continuar?" 'Apagar' 'Cancelar')) { return }
-            $fecha = 'preferencias' -in $quais; if ($fecha) { try { Set-Inicio $false } catch { Write-Verbose $_.Exception.Message }; if (Test-Sozinha) { try { Tirar-Sozinha } catch { Write-Verbose $_.Exception.Message } }; $S.SemRastro = $true }   # daqui em diante nada mais e escrito
+            $fecha = 'preferencias' -in $quais; if ($fecha) { try { Set-Inicio $false } catch { Write-Verbose $_.Exception.Message }; if ((Test-Sozinha) -and (Test-SozinhaMinha)) { try { Tirar-Sozinha } catch { Write-Verbose $_.Exception.Message } }; $S.SemRastro = $true }   # daqui em diante nada mais e escrito
             $sobrou = @(Remove-MeusDados $Perfil $quais $Dados); $w.DialogResult = $true
             if ($fecha) {
                 $txt = if ($sobrou) { "Não consegui apagar: $($sobrou -join ', ').`n`nFeche os arquivos abertos, abra o programa de novo e tente outra vez." } else { 'Ele vai começar do zero, como na primeira vez. Se fechar, nada novo é gravado.' }
@@ -1619,7 +1622,12 @@ function Abrir-Resolvedor([string]$qual) {
         $c1 = Novo-Texto $p.Causa $Cor[$p.Estado] 'SemiBold'; $c1.FontSize = 16; $c1.LineHeight = 24; $null = $r.Resposta.Children.Add($c1)
         foreach ($i in $p.Notas) { $x = Novo-Texto $i; $x.Margin = '0,6,0,0'; $null = $r.Resposta.Children.Add($x) }
         if ($p.Infos) { & $titulo 'O que foi lido neste PC' '#7FB8E6'; $q = 0; foreach ($i in $p.Infos) { $q++; $x = Novo-Par $(if ($Gravando -and $p.Id -eq 'programas') { "Programa $q" } else { $i.N }) $i.V $(if ($i.Ok -eq $false) { $Cor.nao } else { '#E8ECEF' }); $x.Margin = '0,0,0,4'; $null = $r.Resposta.Children.Add($x) } }
-        if ($p.Itens) { & $titulo 'O que foi conferido' '#7FB8E6'; foreach ($i in $p.Itens) { if ($null -eq $i.Ok) { & $linha '?' "$(T $i.N): $(T 'não deu para ler')" $Cor.nao } elseif ($i.Ok) { & $linha ([string][char]0x2713) (T $i.N) $Cor.ok } else { & $linha '!' "$(T $i.N): $(T 'falta')" $Cor.muda } } }
+        $sl = $S.Diag.Slots
+        if ($p.Id -eq 'slots' -and $sl.Melhor -and $sl.Estado -ne 'ok') {
+            $x = Novo-DesenhoSlots $sl; $x.LayoutTransform = New-Object Windows.Media.ScaleTransform 0.75, 0.75; $x.HorizontalAlignment = 'Left'; $x.Margin = '0,8,0,0'; $null = $r.Resposta.Children.Add($x)
+            $x = Novo-Texto 'É um exemplo: a ordem dos slots muda de uma placa para outra. Vale o manual.' '#93A0AB'; $x.FontSize = 13; $x.Margin = '0,6,0,0'; $null = $r.Resposta.Children.Add($x)
+        }
+        if ($p.Itens) { & $titulo 'O que foi conferido'  '#7FB8E6'; foreach ($i in $p.Itens) { if ($null -eq $i.Ok) { & $linha '?' "$(T $i.N): $(T 'não deu para ler')" $Cor.nao } elseif ($i.Ok) { & $linha ([string][char]0x2713) (T $i.N) $Cor.ok } else { & $linha '!' "$(T $i.N): $(T 'falta')" $Cor.muda } } }
         if ($p.Extras) { & $titulo 'Alguns anti-cheats também pedem' '#7FB8E6'; foreach ($i in $p.Extras) { & $linha 'i' "$(T $i.N): $(T $i.V)" '#93A0AB' }; $x = Novo-Texto 'É só informação. Mude apenas se o jogo pedir: a FACEIT exige por grupos de jogadores; a Riot, conforme a mensagem de erro.' '#93A0AB'; $x.FontSize = 13; $x.Margin = '26,0,0,0'; $null = $r.Resposta.Children.Add($x) }
         if ($p.Passos) {
             & $titulo $(switch ($p.Estado) { 'ok' { 'Se o problema continuar' } 'info' { if ($p.Id -eq 'bios') { 'Como saber' } else { 'O que fazer, nesta ordem' } } default { 'O que fazer, nesta ordem' } }) '#7FB8E6'; $n = 0
@@ -1941,31 +1949,44 @@ function Abrir-Empresa {
     while ($true) {
         $r = Mostrar-Empresa $et $antes; $et = $r.Etiqueta
         switch ($r.Fazer) {
-            'instalar' { $antes = @(Instalar-ChavesPlaca) }
+            'instalar' { $antes = @(Instalar-ChavesPlaca $et) }
             'pedir' {
                 if (-not (Confirmar "Vou pedir ao Windows para colocar os certificados de 2023 nesta placa. É o caminho da própria Microsoft, e quem escreve é o Windows.`n`nDepois, reinicie o PC. Pode levar mais de um reinício." 'Pedir ao Windows' 'Cancelar')) { continue }
                 if (-not (Perguntar-BitLocker)) { continue }; Suspend-Criptografia | ForEach-Object { Registrar $_ }; Request-ChavesWindows; Registrar 'Pedido feito ao Windows: certificados de 2023.'; Avisar 'Pedido feito. Reinicie o PC e abra a Área da empresa de novo para conferir.'
             }
             'trocar' {
-                if (Perguntar "Se a fabricante tiver uma BIOS nova, comece por ela. Se não tiver:`n`n1. Na BIOS, desligue o Secure Boot.`n2. Na mesma tela, apague as chaves. O nome varia: Clear Secure Boot Keys, Delete All Keys ou Reset to Setup Mode.`n3. Salve, volte ao Windows e abra a Área da empresa. O botão Instalar as chaves aparece.`n`nNão use Restore Factory Keys: ela pode colocar a chave de teste de volta." 'Entrar na BIOS' 'Agora não' -Titulo 'Trocar a chave de teste') { Abrir-EntrarBios; return }
+                if (Perguntar "Se a fabricante tiver uma BIOS nova, comece por ela. Se não tiver:`n`n1. Na BIOS, desligue o Secure Boot.`n2. Na mesma tela, apague as chaves. O nome varia: Clear Secure Boot Keys, Delete All Keys ou Reset to Setup Mode.`n3. Salve, volte ao Windows e abra a Área da empresa. O botão Instalar as chaves aparece.`n`nSe a chave de teste voltar sozinha, desligue Factory Key Provision, na mesma tela, e apague de novo.`n`nNão use Restore Factory Keys: ela pode colocar a chave de teste de volta." 'Fazer o backup e entrar na BIOS' 'Agora não' -Titulo 'Trocar a chave de teste') { if (Pedir-BackupChaves $et) { Abrir-EntrarBios; return } }
             }
             'chaves' { Abrir-Resolvedor 'chaves'; return } 'jogo' { Abrir-Resolvedor 'jogo'; return } 'bios' { Procurar-Bios; return } 'entrar' { Abrir-EntrarBios; return } default { return }
         }
     }
 }
+# Todo caminho que instala chaves passa por aqui. Devolve os avisos, para a mensagem final.
+function Gravar-Chaves {
+    $pasta = "$($S.Pasta)\chaves_$(Get-Date -Format yyyyMMdd_HHmmss)"; $null = New-Item -ItemType Directory -Force $pasta
+    $propria = { Confirmar "A placa recusou a chave principal da Microsoft. Dá para criar uma só desta placa.`n`nA parte secreta dela é descartada. Por isso, o Windows não consegue mais atualizar a KEK desta placa. Para trocar, só apagando as chaves na BIOS." 'Criar a chave' 'Parar aqui' -Titulo 'Criar uma chave própria?' }
+    Install-Chaves $pasta $propria | ForEach-Object { $null = Registrar $_; $_ } | Where-Object { $_ -like 'AVISO:*' }; $null = Registrar 'Chaves instaladas.'
+}
+# Copia das chaves fora do disco do Windows, obrigatoria antes de apagar ou instalar. Devolve a pasta; $null = desistiu.
+function Pedir-BackupChaves([string]$etiqueta) {
+    while (Perguntar "Antes de mexer nas chaves, guarde uma cópia delas fora do disco do Windows: em um pendrive, HD externo, segundo disco ou pasta de rede.`n`nSe o PC não iniciar depois, a cópia continua ao seu alcance." 'Escolher o lugar' 'Cancelar' -Titulo 'Primeiro, o backup das chaves') {
+        $g = New-Object Windows.Forms.FolderBrowserDialog; $g.Description = T 'Escolha onde guardar o backup das chaves, fora do disco do Windows.'; if ($g.ShowDialog() -ne 'OK') { continue }
+        $nao = Get-RecusaDisco $g.SelectedPath; if ($nao) { Avisar $nao 'Warning'; continue }
+        try { $p = Save-BackupChaves $g.SelectedPath $S.Diag (Get-AuditoriaChaves $S.Diag) $etiqueta; $null = Registrar 'Backup das chaves salvo fora do disco do Windows.'; return $p } catch { Avisar "Não consegui salvar o backup das chaves: $($_.Exception.Message)" 'Error' }
+    }
+}
 # Instala as chaves oficiais em placa sem a chave principal. Devolve o estado de antes, para o relatorio. Leitura incompleta: nao faz nada.
-function Instalar-ChavesPlaca {
+function Instalar-ChavesPlaca([string]$etiqueta) {
     if (-not $S.Ajustes) { throw 'Esta versão só faz diagnóstico.' }; $a = Get-AuditoriaChaves $S.Diag
     if ((Get-VereditoChaves $S.Diag $a).Id -ne 'semchaves') { throw 'Esta placa não está sem a chave principal. Nada foi gravado.' }; $antes = @(Get-LinhasChaves $a)
-    if (-not (Confirmar "Vou instalar nesta placa as chaves oficiais da Microsoft: db, dbx, KEK e, por último, a PK.`n`n- A BIOS não é gravada nem atualizada.`n- Se a placa recusar alguma, paro antes da PK.`n- Para desfazer, só pela BIOS, na opção de apagar as chaves do Secure Boot.`n`nIsto ainda está em teste. Use só em placa que possa ir para a bancada. Continuar?" 'Instalar as chaves' 'Cancelar')) { return }
+    if (-not (Confirmar "Vou instalar nesta placa as chaves oficiais da Microsoft: db, dbx, KEK e, por último, a PK.`n`n- A BIOS não é gravada nem atualizada.`n- Se a placa recusar a db ou a KEK, paro antes da PK.`n- Para desfazer, só pela BIOS, na opção de apagar as chaves do Secure Boot.`n`nIsto ainda está em teste. Use só em placa que possa ir para a bancada. Continuar?" 'Instalar as chaves' 'Cancelar')) { return }
     if ($Demo) { Registrar 'DEMO, nada gravado: chaves'; return $antes }
-    if (-not (Perguntar-BitLocker)) { Registrar 'Cancelado.'; return }
+    $copia = Pedir-BackupChaves $etiqueta; if (-not $copia -or -not (Perguntar-BitLocker)) { Registrar 'Cancelado.'; return }
     $null = Novo-Ponto 'Antes de: chaves do Secure Boot'   # se falhar, para aqui e nada muda
     try {
-        $S.Mudei = $true; Suspend-Criptografia | ForEach-Object { Registrar $_ }; $pasta = "$($S.Pasta)\chaves_$(Get-Date -Format yyyyMMdd_HHmmss)"; $null = New-Item -ItemType Directory -Force $pasta
-        Install-Chaves $pasta | ForEach-Object { Registrar $_ }; Registrar 'Chaves instaladas.'
+        $S.Mudei = $true; Suspend-Criptografia | ForEach-Object { Registrar $_ }; $avisos = @(Gravar-Chaves)
     } finally { try { Analisar } catch { Registrar "ERRO: $($_.Exception.Message)" } }
-    Avisar "Chaves instaladas e conferidas.`n`nSalve o relatório da placa: ele mostra o antes e o depois. Em seguida, entre na BIOS e ligue o Secure Boot." -Titulo 'Pronto'
+    Avisar "Chaves instaladas e conferidas.$(if ($avisos) { "`n`n$($avisos -join "`n`n")" })`n`nBackup de antes: $copia`n`nSalve o relatório da placa: ele mostra o antes e o depois. Em seguida, entre na BIOS e ligue o Secure Boot." -Titulo 'Pronto'
     $antes
 }
 $ui.BtEmpresa.Add_Click({ Executar { Abrir-Empresa } })
@@ -2479,9 +2500,16 @@ $Win.Add_ContentRendered({
         if ($PastaSumida) { Avisar "Seus arquivos ficam em:`n$PastaSumida`n`nEssa pasta não abriu agora. Ela pode estar em um disco desligado. Enquanto isso, uso a pasta do programa, e depois junto tudo." 'Warning' -Titulo 'Não achei a pasta dos seus arquivos' }
         elseif (-not $Demo -and -not $Foto -and -not $EscolhaDados -and -not $S.Novo) { Mostrar-Pasta -Primeira; Mostrar-Rodape }
         if (-not $Demo -and -not $Foto) { Iniciar-Novidades }
-        if ($Novidades -and -not $S.Novo) { Clicar $ui.BtNovidades }
+        if (-not $S.Novo -and ($Novidades -or $S.Atualizou)) { Clicar $ui.BtNovidades }   # tambem para quem instalou por cima, sem o atualizador
         if (-not $Demo -and -not $Foto) {
             if ((Read-Config).avisar) { Procurar-VersaoNova }
+            # quem ja usava recebe a oferta uma vez so. Se saiu das Novidades por um botao, fica para a proxima abertura
+            $c = Read-Config
+            if ($S.Novo) { Save-Config 'apresentado' $true }
+            elseif ($S.Ctx -and -not $c.apresentado -and $c.menu_escolhido -ne $false -and -not $S.Destino) {
+                Save-Config 'apresentado' $true; Save-Config 'passeio' $true
+                if (Perguntar "Dá para escolher o que aparece no menu e ver um passeio rápido pela tela.`n`nPara ver depois: em Ajustes, Personalizar o menu. Em Como funciona?, Ver o tutorial." 'Quero ver' 'Agora não' -Titulo 'Quer conhecer melhor o programa?') { Abrir-Personalizar; Abrir-Tutorial }
+            }
             # o passeio pela tela abre sozinho uma unica vez, por ultimo, para nenhum aviso cair por cima
             if ($S.Ctx -and ($S.Novo -or (Read-Config).menu_escolhido -eq $false) -and (Read-Config).menu_escolhido -ne $true) { Abrir-Personalizar -Primeira }
             if ($S.Ctx -and -not (Read-Config).passeio) { Save-Config 'passeio' $true; Abrir-Tutorial }
@@ -2500,11 +2528,12 @@ if ($EntrarNaBios) {   # atalho da Area de Trabalho: so esta janela
     [Tuner.Abertura]::Fechar(); if (Test-Admin) { Abrir-EntrarBios } else { Avisar 'Abra o programa como administrador.' 'Error' }; return
 }
 if ($Desinstalando) {
-    try { Set-Inicio $false } catch { Write-Verbose $_.Exception.Message }; if (Test-Sozinha) { try { Tirar-Sozinha } catch { Write-Verbose $_.Exception.Message } }   # e o programa da fabricante volta a abrir com o Windows
+    try { Set-Inicio $false } catch { Write-Verbose $_.Exception.Message }; if ((Test-Sozinha) -and (Test-SozinhaMinha)) { try { Tirar-Sozinha } catch { Write-Verbose $_.Exception.Message } }   # e o programa da fabricante volta a abrir com o Windows
     # nada e apagado sem a pessoa pedir; backups comecam desmarcados, como no menu
     [Tuner.Abertura]::Fechar()
     if ($PastaSumida) { Avisar "Seus arquivos ficam em:`n$PastaSumida`n`nEssa pasta não abriu agora, então nada foi apagado. Se quiser, apague depois." 'Warning' -Titulo 'Não achei a pasta dos seus arquivos'; return }
     if (@(Get-MeusDados $Perfil $Dados | Where-Object Quantos).Count -and (Perguntar "Seus arquivos ficam em:`n$Dados`n`nSe um dia instalar de novo, dá para aproveitar tudo." 'Escolher o que apagar' 'Deixar tudo' -Titulo 'Quer apagar também os seus dados?')) { Abrir-Apagar }
+    if ($Instalado) { Remove-PastasVazias $Perfil }   # a pasta das preferencias, se nada ficou nela
     return
 }
 if (-not $Demo -and -not $Foto -and (Read-Config).termos -ne $VersaoTermos -and (Test-Admin)) { [Tuner.Abertura]::Fechar(); $S.Novo = $true; if (-not (Abrir-BoasVindas)) { return }; Tocar 'inicio' }

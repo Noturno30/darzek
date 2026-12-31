@@ -320,6 +320,8 @@ $lst = New-ListaOpcoes $d $q $true
     $tempReal = $env:TEMP; $env:TEMP = $tmp   # so deste teste: o dono pode estar lendo o CPU-Z ao mesmo tempo
     Set-Content "$tmp\cpuz_x64.exe" x; Conferir 'CPU-Z: programa sem assinatura nao roda' (Falha { Get-DadosCpuZ "$tmp\cpuz_x64.exe" })
     $null = New-Item -ItemType Directory "$tmp\prog\CPU-Z"; Conferir 'CPU-Z: ausente nao inventa' (-not (Find-CpuZ "$tmp\prog\CPU-Z", "$tmp\nao_existe")); Set-Content "$tmp\prog\CPU-Z\cpuz.exe" x; Conferir 'CPU-Z: acha o instalado' ((Find-CpuZ "$tmp\prog\CPU-Z") -like '*cpuz.exe')
+    $an = 0, 5, 20, 60, 600 | ForEach-Object { Get-Andamento $_ 20 }; Conferir 'CPU-Z: a porcentagem so sobe e nao chega a 100 sozinha' ($an[0] -eq 0 -and $an[1] -gt 30 -and $an[2] -gt $an[1] -and $an[3] -gt $an[2] -and $an[4] -eq 95)
+    Conferir 'CPU-Z: nao roda com anti-cheat aberto' ((Get-JogoProtegido 'explorer', 'GameMon64.des') -and -not (Get-JogoProtegido 'explorer', 'vgtray'))
     Conferir 'CPU-Z: pasta temporaria apagada' (-not (Get-ChildItem $env:TEMP -Filter 'tuner_cpuz_*'))
     $env:TEMP = $tempReal
     Conferir 'CPU-Z: passa so o nome do relatorio, sem caminho' ([IO.File]::ReadAllText("$Kit\componentes.ps1") -match "-ArgumentList '-txt=[a-z]+'")
@@ -347,9 +349,17 @@ $lst = New-ListaOpcoes $d $q $true
     }
     $null = Install-Chaves $tmp; Conferir 'ordem db, dbx, KEK, PK' (($ordem -join ',') -eq 'db,dbx,KEK,PK')
     $n0 = $ordem.Count; Conferir 'fora do Setup Mode nao grava' ((Falha { Install-Chaves $tmp }) -and $ordem.Count -eq $n0)
-    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $recusa = 'dbx', 'PK'; $msg = "$(Install-Chaves $tmp)"
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $recusa = 'dbx', 'PK'; Conferir 'PK recusada: sem autorizacao, nenhuma propria e criada' ((Falha { Install-Chaves $tmp { $false } }) -and $ordem -notcontains 'PK')
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $msg = "$(Install-Chaves $tmp { $true })"
     Conferir 'dbx recusada avisa; PK cai na autoassinada' (($ordem -join ',') -eq 'db,KEK,PK' -and $msg -match 'dbx' -and $msg -match 'PK única')
     $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $recusa = @('KEK'); Conferir 'KEK recusada: PK nao e gravada' ((Falha { Install-Chaves $tmp }) -and $ordem -notcontains 'PK')
+    $falsa = @{ SetupMode = [byte[]]@(1); PK = [byte[]]@(1) }; $ordem.Clear(); $recusa = @(); Conferir 'com PK na placa, nada e gravado' ((Falha { Install-Chaves $tmp }) -and -not $ordem.Count)
+    $falsa = @{ SetupMode = [byte[]]@(1) }; $ordem.Clear(); $ho = $HashOficial; $HashOficial = $ho.Clone(); $HashOficial.KEK = 'x'; Conferir 'arquivo de chave trocado: nada e gravado' ((Falha { Install-Chaves $tmp }) -and -not $ordem.Count); $HashOficial = $ho
+    # o firmware troca a PK por outra: a conferencia final percebe. E Setup Mode que so muda ao reiniciar vira aviso
+    $ss = ${function:Set-SecureBootUEFI}; function Set-SecureBootUEFI($Name, $ContentFilePath, $Content, $SignedFilePath, $Time) { $falsa[$Name] = [byte[]]$(if ($Name -eq 'PK') { Read-Bytes 'chaves/KEK.bin' } else { $Content }) }
+    Conferir 'conferencia final: PK diferente da instalada e erro' (Falha { Install-Chaves $tmp })
+    $falsa = @{ SetupMode = [byte[]]@(1) }; function Set-SecureBootUEFI($Name, $ContentFilePath, $Content, $SignedFilePath, $Time) { $falsa[$Name] = [byte[]]$Content }
+    Conferir 'conferencia final: ainda em Setup Mode vira aviso' ("$(Install-Chaves $tmp)" -match 'AVISO: a placa ainda informa'); ${function:Set-SecureBootUEFI} = $ss
     # area da empresa: um veredito por cenario, na ordem certa, e leitura incompleta nunca libera nada
     $falsa = @{ SetupMode = [byte[]]@(0); PK = (Read-Bytes 'chaves/PK.bin'); KEK = (Read-Bytes 'chaves/KEK.bin'); db = (Read-Bytes 'chaves/db.bin'); dbx = (Read-Bytes 'chaves/dbx.bin') }
     $dx = [pscustomobject]@{ Uefi = $true; ChavesLidas = $true; SetupMode = $false; PkTeste = $false; Faltando = @(); Tpm2 = $true; SbLigado = $true; Cpu = 'AMD Ryzen 5 5600'; PlacaNome = 'Placa X'; Bios = '1 (01/01/2026)'; Windows = 'Windows 11'; Particao = 'GPT'; Id = 'a', 'b' }
@@ -357,6 +367,9 @@ $lst = New-ListaOpcoes $d $q $true
     Conferir 'empresa: chaves completas lidas uma a uma' ($au.Certa -and -not ($au.Itens | Where-Object Tom -ne 'ok') -and $au.Itens[3].Diz -eq '445 bloqueios' -and $au.Itens[2].Certs.Count -eq 5)
     $vs = (& $ve @{}), (& $ve @{ SbLigado = $false }), (& $ve @{ Tpm2 = $false; SbLigado = $false }), (& $ve @{ Faltando = @('x'); Tpm2 = $false }), (& $ve @{ PkTeste = $true; Faltando = @('x') }), (& $ve @{ SetupMode = $true; Tpm2 = $false }), (& $ve @{ ChavesLidas = $false; SetupMode = $true }), (& $ve @{ Uefi = $false })
     Conferir "empresa: um passo por vez, na ordem $vs" ("$vs" -eq 'pronta desligado tpm faltam teste semchaves naoleu legado')
+    $pb = Save-BackupChaves $tmp $dx $au 'Pedido 12'; $lb = [IO.File]::ReadAllLines("$pb\SHA256SUMS.txt"); Conferir 'backup das chaves: as quatro, iguais, com relatorio' ($lb.Count -eq 4 -and -not ($lb | Where-Object { $hx, $nx = $_ -split '  '; (Get-FileHash -LiteralPath "$pb\$nx").Hash -ne $hx }) -and [IO.File]::ReadAllText("$pb\relatorio.txt") -match 'Pedido 12')
+    $gd = ${function:Get-DiscoDaLetra}; $w0 = $env:SystemDrive[0]; function Get-DiscoDaLetra($l) { 0 }; $r1 = Get-RecusaDisco "$w0`:\x"; $r2 = Get-RecusaDisco '\\servidor\pasta'; function Get-DiscoDaLetra($l) { if ("$l" -eq "$w0") { 0 } else { 1 } }; $r3 = Get-RecusaDisco 'Q:\x'; function Get-DiscoDaLetra($l) { -1 }; $r4 = Get-RecusaDisco 'Q:\x'; ${function:Get-DiscoDaLetra} = $gd
+    Conferir 'backup das chaves: recusa o disco do Windows e o que nao da para confirmar' ($r1 -match 'mesmo disco' -and -not $r2 -and -not $r3 -and $r4 -match 'confirmar')
     $falsa.db = $falsa.db[0..200]; Conferir 'empresa: leitura cortada nao libera instalar' ((& $ve @{ SetupMode = $true }) -eq 'naoleu')
     $falsa.db = $null; $falsa.Remove('db'); $falsa.Remove('PK'); $av = Get-AuditoriaChaves $dx; $rp = New-RelatorioPlaca $dx $au 'Pedido 12' (Get-LinhasChaves $av)
     Conferir 'empresa: relatorio com etiqueta, antes e depois' ($rp -match 'Etiqueta: Pedido 12' -and $rp -match 'PK: não está na placa' -and $rp.IndexOf('[CHAVES ANTES]') -lt $rp.IndexOf('[CHAVES DEPOIS]') -and (New-RelatorioPlaca $dx $au '' @()) -match 'nada foi mudado')
@@ -651,6 +664,8 @@ $lst = New-ListaOpcoes $d $q $true
     Conferir 'sozinha: tela apagada continua apagada, inclusive ao atualizar o programa' ($l1 -and $l2 -and -not $l3 -and -not $l4)
     $i1 = New-TarefaInicio 'C:\Program Files\X\a.exe' $true "$env:USERDOMAIN\$env:USERNAME"; $i2 = New-TarefaInicio 'C:\Uma pasta\a.exe' $false "$env:USERDOMAIN\$env:USERNAME"
     Conferir 'inicio: so o instalado abre sem perguntar; o da pasta passa pelo Windows' ("$($i1.Principal.RunLevel)" -eq 'Highest' -and $i1.Actions[0].Execute -eq 'C:\Program Files\X\a.exe' -and -not $i1.Actions[0].Arguments -and "$($i2.Principal.RunLevel)" -eq 'Limited' -and $i2.Actions[0].Execute -like '*\explorer.exe' -and $i2.Actions[0].Arguments -eq '"C:\Uma pasta\a.exe"')
+    $om = { param($c, $e) [IO.File]::WriteAllText("$PastaSozinha\origem.json", (@{ config = $c; abrir = $e } | ConvertTo-Json)); Test-SozinhaMinha }; $m1 = & $om $ArqConfig 'C:\nada.exe'; $m2 = & $om 'C:\outra\config.json' "$Kit\painel.ps1"; $m3 = & $om 'C:\outra\config.json' 'C:\nada.exe'
+    Conferir 'sozinha: desinstalar uma nao derruba a telinha da outra' ($m1 -and -not $m2 -and $m3)
     Remove-PastaSozinha; Conferir 'sozinha: tirar apaga a copia inteira' (-not (Test-Path -LiteralPath $PastaSozinha))
     [Tuner.Monitor]::Iniciar(); $i = 0; while (-not [Tuner.Monitor]::Ultima -and $i -lt 40) { Start-Sleep -Milliseconds 150; $i++ }; $ma = [Tuner.Monitor]::Ultima; [Tuner.Monitor]::Parar()
     Conferir 'monitor: processador, nucleos e memoria plausiveis' ($ma -and $ma.Cpu -ge 0 -and $ma.Cpu -le 100 -and $ma.Nucleos.Count -eq [Environment]::ProcessorCount -and -not ($ma.Nucleos | Where-Object { $_ -lt 0 -or $_ -gt 100 }) -and $ma.MemUso -gt 0 -and $ma.MemUso -lt $ma.MemTotal)
