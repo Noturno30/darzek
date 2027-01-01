@@ -2874,6 +2874,25 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "При завершении экран водяного охлаждения показывает логотип и название программы.",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "При удалении программы отключался и экран, включённый другой её копией на этом ПК.",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "После удаления оставалась пустая папка, а окно предлагало начать с нуля.",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z мог зависнуть, если открыта игра с античитом. Теперь программа просит сначала закрыть игру."
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z мог зависнуть, если открыта игра с античитом. Теперь программа просит сначала закрыть игру.",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "Двухканальный режим работает в слотах {0}. Слоты {1} дают разницу только на более высоких скоростях.",
+  "A telinha se despede ao desligar o PC": "Экран прощается при выключении ПК",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "При выключении или перезагрузке ПК экран водяного охлаждения застывал на последнем изображении. Теперь он показывает прощальную заставку.",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "При чтении памяти появлялось жёлтое предупреждение, хотя двухканальный режим работал. Теперь поясняется, что всё в порядке.",
+  "Desinstalação corrigida para quem atualizou": "Исправлено удаление после обновления",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "При переходе с 0.68 удаление всё ещё отключало экран другой копии программы. Теперь каждая версия следует только своим инструкциям.",
+  "Desinstalação sem sobras": "Удаление без остатков",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "После удаления в Program Files могла остаться пустая папка программы. Теперь она тоже удаляется.",
+  "O visor apaga depois da despedida": "Экран гаснет после прощания",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "При выключении или перезагрузке ПК на экране водяного охлаждения могло остаться застывшее или искажённое изображение. Теперь он показывает прощание и гаснет.",
+  "A despedida do visor agora sai sempre": "Прощание на экране теперь показывается всегда",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "При выключении или перезагрузке Windows принудительно закрывала программу через 5 секунд, и экран застывал на последнем изображении. Теперь программа отвечает сразу, показывает прощание и гасит экран.",
+  "Quer que o programa pare de abrir ao ligar o PC?": "Больше не открывать программу при включении ПК?",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "Windows только что запросил разрешение, потому что эта программа сама открывается при включении ПК.",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "Экран от этого не зависит: он возвращается сам, ничего не спрашивая.",
+  "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "Изменить позже: Настройка, Запускать вместе с Windows.",
+  "Parar de abrir": "Не открывать",
+  "Menos pedidos de permissão": "Меньше запросов разрешения",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Если программа открывается вместе с Windows и каждый раз запрашивает разрешение, теперь она предложит это отключить."
  }
 }

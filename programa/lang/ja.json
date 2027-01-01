@@ -2874,6 +2874,25 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "終了時に、水冷クーラーの画面にプログラムのロゴと名前を表示します。",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "アンインストールすると、この PC の別のコピーが表示していた画面まで消えていました。",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "アンインストール後に空のフォルダーが残り、画面には最初からやり直すという案内が出ていました。",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "アンチチート付きのゲームを開いていると CPU-Z が止まることがありました。先にゲームを閉じるよう案内します。"
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "アンチチート付きのゲームを開いていると CPU-Z が止まることがありました。先にゲームを閉じるよう案内します。",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "スロット {0} でデュアルチャネルが動作しています。スロット {1} に差が出るのは、より高い速度のときだけです。",
+  "A telinha se despede ao desligar o PC": "PC の終了時に画面がお別れを表示します",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "PC の終了時や再起動時に、水冷クーラーの画面が最後の画像で止まっていました。今後はお別れの画面を表示します。",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "デュアルチャネルが動作していても、メモリの読み取りで黄色い警告が出ていました。今後は問題がないことを説明します。",
+  "Desinstalação corrigida para quem atualizou": "更新後のアンインストールを修正",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "0.68 から更新した場合、アンインストールすると別のコピーの画面がまだ消えていました。今後は各バージョンが自身の手順だけに従います。",
+  "Desinstalação sem sobras": "何も残さないアンインストール",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "アンインストール後、Program Files に空のフォルダーが残ることがありました。今後はそれも削除されます。",
+  "O visor apaga depois da despedida": "お別れの後に画面が消えます",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "PC の終了時や再起動時に、水冷クーラーの画面に止まった画像や乱れた画像が残ることがありました。今後はお別れを表示してから消えます。",
+  "A despedida do visor agora sai sempre": "お別れの画面が必ず表示されるようになりました",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "終了時や再起動時に、Windows が 5 秒後にプログラムを強制終了し、画面が最後の画像で止まっていました。今後はすぐに応答し、お別れを表示してから画面を消します。",
+  "Quer que o programa pare de abrir ao ligar o PC?": "PC の起動時にプログラムを開かないようにしますか？",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "先ほど Windows が許可を求めたのは、このプログラムが PC の起動時に自動で開くためです。",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "水冷クーラーの画面には影響しません。何も尋ねずに自動で戻ります。",
+  "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "後で変更するには：設定の「Windows と一緒に起動」。",
+  "Parar de abrir": "開かないようにする",
+  "Menos pedidos de permissão": "許可の確認を減らしました",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "プログラムが Windows と同時に開き、毎回許可を求める場合、それを無効にするか確認するようになりました。"
  }
 }

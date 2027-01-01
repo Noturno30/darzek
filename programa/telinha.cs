@@ -213,10 +213,13 @@ namespace Tuner
         }
 
         // ---- laco: 25 quadros por segundo no visor; so a previa, 20
-        public static void Iniciar() { lock (Trava) { if (roda) return; roda = true; Conta = 0; fio = new Thread(Girando); fio.IsBackground = true; fio.SetApartmentState(ApartmentState.STA); fio.Start(); } }
+        // O Windows desligando ou reiniciando: sem isto, o processo morre no meio e o visor, que segue com energia, fica parado na ultima imagem.
+        // Em C#, porque o aviso pode chegar em outra linha, onde bloco do PowerShell nao roda. SessionEnded, e nao SessionEnding: este ainda pode ser cancelado.
+        static bool ouvindo; static volatile bool desligando;
+        public static void Iniciar() { if (!ouvindo) { ouvindo = true; Microsoft.Win32.SystemEvents.SessionEnded += delegate { desligando = true; Parar(); }; } lock (Trava) { if (roda) return; roda = true; Conta = 0; fio = new Thread(Girando); fio.IsBackground = true; fio.SetApartmentState(ApartmentState.STA); fio.Start(); } }
         public static void Ligar(string p) { Erro = ""; soltar = false; porta = p; }
         public static void Desligar() { soltar = true; }
-        public static void Parar() { Thread f; lock (Trava) { if (!roda) return; roda = false; f = fio; } if (f != null && f != Thread.CurrentThread) f.Join(4000); filme = null; Vista = null; }
+        public static void Parar() { Thread f; lock (Trava) { if (!roda) return; roda = false; f = fio; } if (f != null && f != Thread.CurrentThread) f.Join(4800); filme = null; Vista = null; }
         // a despedida: o logo, o nome e um convite discreto. O texto vem traduzido de quem chama.
         const string LogoCima = "M21.364 80.429 L33.450 20.000 L63.450 20.000 C68.380 20.000 73.056 21.013 77.186 22.975 C81.316 24.938 84.814 27.809 87.461 31.410 C90.109 35.011 91.850 39.265 92.577 43.909 L74.594 53.131 C74.702 50.333 74.126 47.681 72.913 45.391 C71.700 43.101 69.885 41.238 67.615 39.954 C65.345 38.669 62.685 38.000 59.850 38.000 L47.850 38.000 L41.421 70.143 Z", LogoBaixo = "M20.164 86.429 L44.400 74.000 L52.650 74.000 C55.451 74.000 58.345 73.346 61.100 72.091 C63.855 70.835 66.396 69.012 68.521 66.767 C70.646 64.522 72.295 61.918 73.339 59.160 L92.963 49.096 C92.931 56.071 90.754 63.292 86.708 69.852 C82.662 76.411 76.927 82.014 70.226 85.955 C63.524 89.897 56.156 92.000 49.050 92.000 L19.050 92.000 Z";
         public static void DesenharAdeus(RenderTargetBitmap b)
@@ -241,6 +244,9 @@ namespace Tuner
             using (DrawingContext d = v.RenderOpen()) { d.DrawRectangle(Brushes.Black, null, new Rect(0, 0, L, L)); d.PushTransform(new RotateTransform(270 + a, M, M)); d.DrawImage(b, new Rect(0, 0, L, L)); }
             torto.Clear(); torto.Render(v); byte[] r = new byte[L * L * 4]; torto.CopyPixels(r, L * 4, 0); return r;
         }
+        // Desenhar aqui faz o WPF criar uma janela escondida nesta linha. Se ela nao responde, o Windows espera 5 segundos ao desligar
+        // e mata o programa antes de o aviso chegar a quem mostra a despedida: o visor ficava parado no ultimo quadro (31/12/2026).
+        static void Responder() { System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background, new ThreadStart(delegate { })); }
         static void Girando()
         {
             RenderTargetBitmap b = new RenderTargetBitmap(L, L, 96, 96, PixelFormats.Pbgra32); byte[] antes = null; long n = 0, mandados = 0; bool ligou = false, escuro = false; torto = null; Stopwatch w = Stopwatch.StartNew(); double ultimo = 0, proximo = 0, olha = 0; timeBeginPeriod(1); Monitor.Iniciar();
@@ -248,6 +254,7 @@ namespace Tuner
             {
                 while (roda)
                 {
+                    Responder();
                     string pt = porta; if (pt != null) { porta = null; if (!Visor.Ligado && Visor.Ligar(pt)) { ligou = true; mandados = 0; Pausada = false; escuro = false; Visor.Brilho(Apagada ? 0 : Luz); } }
                     if (ligou && Visor.Erro != "") { Erro = Visor.Erro; ligou = false; }
                     if (ligou && soltar) { Visor.Desligar(Adeus(b)); ligou = false; }
@@ -264,7 +271,7 @@ namespace Tuner
                 }
             }
             catch (Exception e) { Erro = e.Message; }
-            finally { if (ligou) Visor.Desligar(Adeus(b)); timeEndPeriod(1); roda = false; }
+            finally { if (ligou) Visor.Desligar(Adeus(b), desligando); timeEndPeriod(1); roda = false; }
         }
         // o programa da fabricante precisa da mesma porta: quando ele abre, este solta
         static bool OutroPrograma() { bool tem = false; foreach (Process p in Process.GetProcesses()) { if (p.ProcessName.Equals("PCYES", StringComparison.OrdinalIgnoreCase)) tem = true; p.Dispose(); } return tem; }

@@ -848,7 +848,7 @@ function Mostrar-Leitura($z, $d) {
         foreach ($i in $li) { $x = Novo-Par $i.N $i.V; $x.Margin = '0,4,0,0'; $null = $sp.Children.Add($x) }
         $tb = Novo-Texto ''; $tb.Margin = '0,8,0,0'; $tb.Inlines.Add((Novo-Link 'o que são esses números?' { Abrir-Guias 'velocidade' })); $null = $sp.Children.Add($tb); $c.Margin = '0,0,0,10'; $null = $w.FindName('Pentes').Children.Add($c)
     }
-    if ($d.Slots.Estado -in 'info', 'muda' -and $d.Slots.Melhor) { $tb = Novo-Texto "Os pentes estão nos slots $(Get-TextoSlots $d.Slots.Lista). O recomendado costuma ser $(Get-TextoSlots $d.Slots.Melhor)." $Cor.muda; $tb.Inlines.Add('   '); $tb.Inlines.Add((Novo-Link 'por quê?' { Abrir-Guias 'slots' })); $null = $w.FindName('Pentes').Children.Add($tb) }
+    if ($d.Slots.Estado -in 'info', 'muda' -and $d.Slots.Melhor) { $sl = $d.Slots; $tb = if ($sl.Estado -eq 'info' -and $sl.Quantos -eq 2) { Novo-Texto "O dual channel está funcionando nos slots $(Get-TextoSlots $sl.Lista). Os slots $(Get-TextoSlots $sl.Melhor) só fazem diferença em velocidades mais altas." $Cor.info } else { Novo-Texto "Os pentes estão nos slots $(Get-TextoSlots $sl.Lista). O recomendado costuma ser $(Get-TextoSlots $sl.Melhor)." $Cor[$sl.Estado] }; $tb.Inlines.Add('   '); $tb.Inlines.Add((Novo-Link 'por quê?' { Abrir-Guias 'slots' })); $null = $w.FindName('Pentes').Children.Add($tb) }
     $null = $w.ShowDialog()
 }
 function Abrir-Componentes {
@@ -2503,6 +2503,13 @@ $Win.Add_ContentRendered({
         if (-not $S.Novo -and ($Novidades -or $S.Atualizou)) { Clicar $ui.BtNovidades }   # tambem para quem instalou por cima, sem o atualizador
         if (-not $Demo -and -not $Foto) {
             if ((Read-Config).avisar) { Procurar-VersaoNova }
+            # fora da versao instalada, abrir com o Windows pede permissao toda vez: pergunta uma vez, na hora em que isso acabou de incomodar
+            if ($S.Ctx -and -not $Instalado -and -not $S.Novo -and (Test-Inicio) -and -not (Read-Config).inicio_visto -and (Test-AbriuSozinho (Get-UltimoInicio))) {
+                Save-Config 'inicio_visto' $true
+                if (Perguntar "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.$(if (Test-Sozinha) { "`n`nA telinha do visor não depende disso: ela volta sozinha, sem pedir nada." })`n`nPara mudar depois: em Ajustes, Abrir junto com o Windows." 'Parar de abrir' 'Deixar como está' -Titulo 'Quer que o programa pare de abrir ao ligar o PC?') {
+                    try { Set-Inicio $false; Registrar 'O programa não abre mais junto com o Windows' } catch { Avisar "Não consegui mudar esta opção: $($_.Exception.Message)" 'Error' }
+                }
+            }
             # quem ja usava recebe a oferta uma vez so. Se saiu das Novidades por um botao, fica para a proxima abertura
             $c = Read-Config
             if ($S.Novo) { Save-Config 'apresentado' $true }

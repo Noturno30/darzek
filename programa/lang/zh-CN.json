@@ -2874,6 +2874,25 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "退出时，水冷屏幕会显示程序的徽标和名称。",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "卸载程序时，也会关闭由本机另一份副本启用的水冷屏幕。",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "卸载后会留下一个空文件夹，而且界面提示重新开始。",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "打开带反作弊的游戏时，CPU-Z 可能会卡住。现在程序会先提示关闭游戏。"
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "打开带反作弊的游戏时，CPU-Z 可能会卡住。现在程序会先提示关闭游戏。",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "双通道在插槽 {0} 中工作正常。插槽 {1} 仅在更高速度下才有差别。",
+  "A telinha se despede ao desligar o PC": "关机时水冷屏幕会显示告别画面",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "关机或重启时，水冷屏幕会停在最后一幅画面。现在会显示告别画面。",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "即使双通道工作正常，内存读取也会显示黄色提示。现在会说明一切正常。",
+  "Desinstalação corrigida para quem atualizou": "修复了更新后的卸载问题",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "从 0.68 更新的用户在卸载时，仍会丢失另一份副本的水冷屏幕。现在每个版本只执行自己的卸载步骤。",
+  "Desinstalação sem sobras": "卸载后无残留",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "卸载后，Program Files 中可能会留下空的程序文件夹。现在它也会被删除。",
+  "O visor apaga depois da despedida": "告别画面后屏幕会熄灭",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "关机或重启时，水冷屏幕可能会残留静止或异常的画面。现在它会显示告别画面，然后熄灭。",
+  "A despedida do visor agora sai sempre": "告别画面现在每次都会显示",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "关机或重启时，Windows 会在 5 秒后强制关闭程序，屏幕停留在最后一幅画面。现在程序会立即响应，显示告别画面并关闭屏幕。",
+  "Quer que o programa pare de abrir ao ligar o PC?": "要让程序在开机时不再自动打开吗？",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "Windows 刚才请求您的许可，是因为此程序会在开机时自动打开。",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "水冷屏幕不受影响：它会自动恢复，不会询问。",
+  "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "以后更改：在“调整”中，随 Windows 启动。",
+  "Parar de abrir": "不再打开",
+  "Menos pedidos de permissão": "更少的权限请求",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "如果程序随 Windows 启动并且每次都请求许可，现在会询问是否关闭此功能。"
  }
 }

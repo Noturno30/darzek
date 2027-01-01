@@ -2874,6 +2874,25 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "Zum Abschied zeigt das Display der Wasserkühlung Logo und Namen des Programms.",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "Beim Deinstallieren wurde auch das Display ausgeschaltet, das eine andere Kopie auf diesem PC gestartet hatte.",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "Nach der Deinstallation blieb ein leerer Ordner zurück, und das Fenster sprach von einem Neuanfang.",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z konnte bei geöffnetem Spiel mit Anti-Cheat hängen bleiben. Jetzt bittet das Programm, das Spiel vorher zu schließen."
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z konnte bei geöffnetem Spiel mit Anti-Cheat hängen bleiben. Jetzt bittet das Programm, das Spiel vorher zu schließen.",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "Dual Channel funktioniert in den Steckplätzen {0}. Die Steckplätze {1} bringen nur bei höheren Geschwindigkeiten etwas.",
+  "A telinha se despede ao desligar o PC": "Das Display verabschiedet sich beim Herunterfahren",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "Beim Herunterfahren oder Neustarten blieb das Display der Wasserkühlung beim letzten Bild stehen. Jetzt zeigt es den Abschiedsbildschirm.",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "Beim Auslesen des Speichers erschien ein gelber Hinweis, obwohl Dual Channel funktionierte. Jetzt wird erklärt, dass alles in Ordnung ist.",
+  "Desinstalação corrigida para quem atualizou": "Deinstallation nach einem Update korrigiert",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "Wer von 0.68 kam, verlor beim Deinstallieren weiterhin das Display einer anderen Kopie des Programms. Jetzt folgt jede Version nur ihren eigenen Anweisungen.",
+  "Desinstalação sem sobras": "Deinstallation ohne Reste",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "Nach der Deinstallation konnte der leere Programmordner unter Programme zurückbleiben. Jetzt wird er ebenfalls entfernt.",
+  "O visor apaga depois da despedida": "Das Display geht nach dem Abschied aus",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "Beim Herunterfahren oder Neustarten konnte auf dem Display der Wasserkühlung ein stehendes oder fehlerhaftes Bild bleiben. Jetzt zeigt es den Abschied und geht aus.",
+  "A despedida do visor agora sai sempre": "Der Abschied auf dem Display erscheint jetzt immer",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "Beim Herunterfahren oder Neustarten beendete Windows das Programm nach 5 Sekunden zwangsweise, und das Display blieb beim letzten Bild stehen. Jetzt reagiert das Programm sofort, zeigt den Abschied und schaltet das Display aus.",
+  "Quer que o programa pare de abrir ao ligar o PC?": "Soll das Programm beim Start des PCs nicht mehr geöffnet werden?",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "Windows hat Sie eben um Erlaubnis gebeten, weil dieses Programm beim Start des PCs von selbst geöffnet wird.",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "Das Display hängt nicht davon ab: Es kehrt von selbst zurück, ohne zu fragen.",
+  "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "Später ändern: unter Anpassungen, Mit Windows starten.",
+  "Parar de abrir": "Nicht mehr öffnen",
+  "Menos pedidos de permissão": "Weniger Erlaubnisabfragen",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Wenn das Programm mit Windows startet und jedes Mal um Erlaubnis bittet, fragt es jetzt, ob Sie das abschalten möchten."
  }
 }

@@ -13,7 +13,7 @@ namespace Tuner
         public const int Lado = 480;
         static readonly object Trava = new object();
         static readonly AutoResetEvent Sinal = new AutoResetEvent(false);
-        static Thread fio; static byte[] quadro; static int brilho = -1; static bool acaba; static volatile bool ligado; static volatile int quadros, refeitos, vistos;
+        static Thread fio; static byte[] quadro; static int brilho = -1; static bool acaba, apaga; static volatile bool ligado; static volatile int quadros, refeitos, vistos;
         public static volatile string Erro = "";   // ocupado, mudo ou caiu
         public static bool Ligado { get { return ligado; } }
         public static int Quadros { get { return quadros; } }
@@ -86,14 +86,22 @@ namespace Tuner
         public static void Brilho(int pct) { lock (Trava) brilho = Math.Max(0, Math.Min(100, pct)); Sinal.Set(); }
         public static bool Ligar(string porta)
         {
-            lock (Trava) { if (ligado) return false; ligado = true; acaba = false; quadro = null; quadros = 0; refeitos = 0; vistos = 0; Erro = ""; }
+            lock (Trava) { if (ligado) return false; ligado = true; acaba = false; apaga = false; quadro = null; quadros = 0; refeitos = 0; vistos = 0; Erro = ""; }
             fio = new Thread(delegate() { Girando(porta); }); fio.IsBackground = true; fio.Start(); return true;
         }
-        // termina o envio que estiver no meio e deixa a imagem de despedida, para nao ficar um numero parado
-        public static void Desligar(byte[] ultimo)
+        // termina o envio que estiver no meio e deixa a imagem de despedida, para nao ficar um numero parado.
+        // $escuro: o PC esta desligando. O visor segue com energia, entao a luz apaga depois da despedida, e nada fica preso nele.
+        public static void Desligar(byte[] ultimo, bool escuro)
         {
-            Thread f; lock (Trava) { if (!ligado) return; if (ultimo != null) quadro = ultimo; acaba = true; f = fio; }
-            Sinal.Set(); if (f != null) f.Join(3000);
+            Thread f; lock (Trava) { if (!ligado) return; if (ultimo != null) quadro = ultimo; apaga = escuro; acaba = true; f = fio; }
+            Sinal.Set(); if (f != null) f.Join(4500);
+        }
+        public static void Desligar(byte[] ultimo) { Desligar(ultimo, false); }
+        // a tela inteira, conferida: $false se o visor avisou que perdeu um pedaco
+        static bool Inteira(SerialPort s, byte[] q)
+        {
+            Mandar(s, Ordem("86"), 0); Mandar(s, Hex("2c"), 0x2c); Mandar(s, Hex("c8ef69000e100e10"), 0);
+            Mandar(s, Juntar(q), 0); Ouvir(s, 1024, 2000); Mandar(s, Ordem("cf"), 0); return !Ouvir(s, 1024, 1000).Contains("needReSend:1");
         }
         static void Girando(string porta)
         {
@@ -112,11 +120,9 @@ namespace Tuner
                     if (br >= 0) Mandar(s, Hex("7bef6900000001000000" + (br * 255 / 100).ToString("x2")), 0);
                     if (q != null)
                     {
-                        if (antes == null)
-                        {
-                            Mandar(s, Ordem("86"), 0); Mandar(s, Hex("2c"), 0x2c); Mandar(s, Hex("c8ef69000e100e10"), 0);
-                            Mandar(s, Juntar(q), 0); Ouvir(s, 1024, 2000); Mandar(s, Ordem("cf"), 0); Ouvir(s, 1024, 1000); conta = 0; antes = q; quadros++;
-                        }
+                        // a ultima nao tem quadro seguinte para consertar um pedaco perdido: vai inteira, e de novo se for preciso
+                        if (sai) { if (!Inteira(s, q)) { refeitos++; Inteira(s, q); } quadros++; }
+                        else if (antes == null) { Inteira(s, q); conta = 0; antes = q; quadros++; }
                         else
                         {
                             byte[] d = Diferenca(antes, q); antes = q;
@@ -128,7 +134,12 @@ namespace Tuner
                         }
                     }
                     if (q != null) vistos++;
-                    if (sai) { bool mais; lock (Trava) mais = quadro != null; if (!mais) break; else continue; }
+                    if (sai)
+                    {
+                        bool mais, luz; lock (Trava) { mais = quadro != null; luz = apaga; } if (mais) continue;
+                        if (luz) { Thread.Sleep(1500); Mandar(s, Hex("7bef6900000001000000" + "00"), 0); Inteira(s, new byte[Lado * Lado * 4]); }
+                        break;
+                    }
                     Sinal.WaitOne(500);
                 }
             }

@@ -94,6 +94,9 @@ function Iniciar-Sozinha([switch]$SemIcone) {
 # abrir sem perguntar um arquivo que qualquer programa pode trocar daria a ele o poder de administrador.
 $NomeInicio = "Darzek Inicio$(if (-not $Instalado) { ' (pasta)' })"
 function Test-Inicio { Test-Tarefa $NomeInicio }
+function Get-UltimoInicio { try { (Get-ScheduledTaskInfo -TaskName $NomeInicio -ErrorAction Stop).LastRunTime } catch { [datetime]::MinValue } }
+# Foi o Windows que abriu o programa agora, ou a pessoa? Quem demora a dar a permissao ainda conta.
+function Test-AbriuSozinho([datetime]$rodou, [datetime]$agora = (Get-Date)) { $m = ($agora - $rodou).TotalMinutes; $m -ge 0 -and $m -lt 5 }
 # A tarefa com o nome antigo, se for desta instalacao, da lugar a nova.
 function Trocar-Inicio {
     $n = $NomeInicio.Replace($NomePerfil0, $NomeAntigo); if (-not (Test-Tarefa $n)) { return }

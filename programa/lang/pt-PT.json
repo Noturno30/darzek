@@ -1507,6 +1507,21 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "Na despedida, o ecrã do water cooler mostra o logótipo e o nome do programa.",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "Desinstalar o programa desligava também o ecrã ligado por outra cópia dele neste PC.",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "A desinstalação deixava uma pasta vazia, e o ecrã falava em recomeçar do zero.",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "O CPU-Z podia bloquear com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes."
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "O CPU-Z podia bloquear com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "O dual channel está a funcionar nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.",
+  "A telinha se despede ao desligar o PC": "O ecrã despede-se ao desligar o PC",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "Ao desligar ou reiniciar o PC, o ecrã do water cooler ficava parado na última imagem. Agora, mostra a despedida.",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel a funcionar. Agora, explica que está tudo certo.",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "Quem vinha da 0.68 ainda perdia o ecrã de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "Depois de desinstalar, a pasta do programa podia ficar vazia em Programas. Agora, também é removida.",
+  "O visor apaga depois da despedida": "O ecrã apaga-se depois da despedida",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "Ao desligar ou reiniciar o PC, o ecrã do water cooler podia ficar com uma imagem presa ou com defeito. Agora, mostra a despedida e apaga-se.",
+  "A despedida do visor agora sai sempre": "A despedida do ecrã agora sai sempre",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o ecrã ficava parado na última imagem. Agora, o programa responde de imediato, mostra a despedida e apaga o ecrã.",
+  "Quer que o programa pare de abrir ao ligar o PC?": "Quer que o programa deixe de abrir ao ligar o PC?",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "O Windows pediu a sua permissão há pouco porque este programa abre sozinho ao ligar o PC.",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "O ecrã do water cooler não depende disso: volta sozinho, sem pedir nada.",
+  "Parar de abrir": "Deixar de abrir",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Se o programa abre com o Windows e pede permissão de cada vez, agora pergunta se quer desligar isso."
  }
 }

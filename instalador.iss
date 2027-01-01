@@ -3,6 +3,9 @@
 ; o nome ate a 0.66: a atualizacao tira a pasta e os atalhos dele
 #define Antigo "BIOS 1-Click Tuner"
 [Setup]
+; cada versao escreve as suas instrucoes de desinstalacao do zero: somadas as antigas, a 0.69 ainda fazia o que a 0.68 mandava e derrubava a telinha de outra copia.
+; Pode, porque o programa e um arquivo so, sempre no mesmo lugar. Se um dia houver arquivo que sai de uma versao para outra, apague-o em [InstallDelete]
+UninstallLogMode=overwrite
 ; o mesmo de $AppId, em idiomas.ps1: e por ele que o programa sabe que foi instalado
 AppId={{6F0E0B52-3C1B-4E0D-9B7B-2D5C1B8A7E41}
 AppName={#Nome}
@@ -123,6 +126,8 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Nome} Inicio""";
 ; as do nome antigo, se o programa novo nunca chegou a abrir
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Antigo} Inicio"""; Flags: runhidden; RunOnceId: "Inicio0"
 [UninstallDelete]
+; a pasta pode ter sido criada por uma versao anterior, e so as instrucoes da atual valem
+Type: dirifempty; Name: "{app}"
 ; o que o programa cria aqui: atualizacao baixada e o atalho do menu dele
 Type: files; Name: "{app}\atualizacao_*.exe"
 Type: files; Name: "{commondesktop}\{#Nome}.lnk"

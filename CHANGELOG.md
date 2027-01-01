@@ -2,6 +2,55 @@
 
 Generated from `programa/novidades.json`, the same text the program shows. In Portuguese. Up to 0.66, the program was called BIOS 1-Click Tuner; those versions were test builds and were not published here.
 
+## 0.75 (2026-12-31)
+
+**Menos pedidos de permissão**
+
+### Melhorado
+
+- Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.
+
+## 0.74 (2026-12-31)
+
+**A despedida do visor agora sai sempre**
+
+### Corrigido
+
+- Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.
+
+## 0.73 (2026-12-31)
+
+**O visor apaga depois da despedida**
+
+### Corrigido
+
+- Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.
+
+## 0.72 (2026-12-31)
+
+**Desinstalação sem sobras**
+
+### Corrigido
+
+- Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.
+
+## 0.71 (2026-12-31)
+
+**Desinstalação corrigida para quem atualizou**
+
+### Corrigido
+
+- Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.
+
+## 0.70 (2026-12-31)
+
+**A telinha se despede ao desligar o PC**
+
+### Corrigido
+
+- Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.
+- A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.
+
 ## 0.69 (2026-12-31)
 
 **Instalador em mais idiomas**

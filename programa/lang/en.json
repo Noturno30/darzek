@@ -2874,6 +2874,25 @@
   "Na despedida, a telinha do water cooler mostra o logo e o nome do programa.": "When it says goodbye, the water cooler display shows the program logo and name.",
   "Desinstalar o programa desligava também a telinha ligada por outra cópia dele neste PC.": "Uninstalling the program also turned off the display started by another copy on this PC.",
   "A desinstalação deixava uma pasta vazia, e a tela falava em recomeçar do zero.": "Uninstalling left an empty folder, and the screen talked about starting over.",
-  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z could hang with an anti-cheat game open. Now the program asks you to close the game first."
+  "O CPU-Z podia travar com um jogo com anti-cheat aberto. Agora, o programa pede para fechar o jogo antes.": "CPU-Z could hang with an anti-cheat game open. Now the program asks you to close the game first.",
+  "O dual channel está funcionando nos slots {0}. Os slots {1} só fazem diferença em velocidades mais altas.": "Dual channel is working in slots {0}. Slots {1} only make a difference at higher speeds.",
+  "A telinha se despede ao desligar o PC": "The display says goodbye when the PC shuts down",
+  "Ao desligar ou reiniciar o PC, a telinha do water cooler ficava parada na última imagem. Agora, ela mostra a despedida.": "When shutting down or restarting the PC, the water cooler display froze on the last image. Now it shows the goodbye screen.",
+  "A leitura da memória mostrava um aviso amarelo mesmo com o dual channel funcionando. Agora, ela explica que está tudo certo.": "The memory reading showed a yellow warning even with dual channel working. Now it explains that everything is fine.",
+  "Desinstalação corrigida para quem atualizou": "Uninstall fixed for those who updated",
+  "Quem vinha da 0.68 ainda perdia a telinha de outra cópia do programa ao desinstalar. Agora, cada versão segue só as próprias instruções.": "Those coming from 0.68 still lost the display of another copy of the program when uninstalling. Now each version follows only its own instructions.",
+  "Desinstalação sem sobras": "Nothing left after uninstalling",
+  "Depois de desinstalar, a pasta do programa podia ficar vazia em Arquivos de Programas. Agora, ela também sai.": "After uninstalling, the program folder could stay empty in Program Files. Now it is removed too.",
+  "O visor apaga depois da despedida": "The display turns off after the goodbye",
+  "Ao desligar ou reiniciar o PC, o visor do water cooler podia ficar com uma imagem presa ou com defeito. Agora, ele mostra a despedida e apaga.": "When shutting down or restarting the PC, the water cooler display could keep a frozen or broken image. Now it shows the goodbye and turns off.",
+  "A despedida do visor agora sai sempre": "The display goodbye now always shows",
+  "Ao desligar ou reiniciar, o Windows fechava o programa à força depois de 5 segundos, e o visor ficava parado na última imagem. Agora, o programa responde na hora, mostra a despedida e apaga o visor.": "When shutting down or restarting, Windows force-closed the program after 5 seconds, and the display froze on the last image. Now the program responds right away, shows the goodbye and turns the display off.",
+  "Quer que o programa pare de abrir ao ligar o PC?": "Want the program to stop opening when the PC starts?",
+  "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "Windows just asked for your permission because this program opens by itself when the PC starts.",
+  "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "The display does not depend on this: it comes back by itself, without asking anything.",
+  "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "To change it later: in Settings, Open with Windows.",
+  "Parar de abrir": "Stop opening",
+  "Menos pedidos de permissão": "Fewer permission requests",
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "If the program opens with Windows and asks for permission every time, it now asks whether you want to turn that off."
  }
 }
