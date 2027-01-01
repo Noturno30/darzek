@@ -2893,6 +2893,11 @@
   "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "Изменить позже: Настройка, Запускать вместе с Windows.",
   "Parar de abrir": "Не открывать",
   "Menos pedidos de permissão": "Меньше запросов разрешения",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Если программа открывается вместе с Windows и каждый раз запрашивает разрешение, теперь она предложит это отключить."
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Если программа открывается вместе с Windows и каждый раз запрашивает разрешение, теперь она предложит это отключить.",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "За последний день ПК внезапно выключился один раз, и Windows не успела записать причину.",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "За последний день ПК внезапно выключился несколько раз ({0}), и Windows не успела записать причину.",
+  "O programa não fecha mais depois de atualizar": "Программа больше не закрывается после обновления",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "После обновления нажатие кнопки в разделе новостей могло закрыть программу с сообщением \"The program stopped\".",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "Решение проблемы: когда подсчёт идёт за один день, текст теперь правильный."
  }
 }

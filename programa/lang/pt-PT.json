@@ -1522,6 +1522,11 @@
   "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.": "O Windows pediu a sua permissão há pouco porque este programa abre sozinho ao ligar o PC.",
   "A telinha do visor não depende disso: ela volta sozinha, sem pedir nada.": "O ecrã do water cooler não depende disso: volta sozinho, sem pedir nada.",
   "Parar de abrir": "Deixar de abrir",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Se o programa abre com o Windows e pede permissão de cada vez, agora pergunta se quer desligar isso."
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Se o programa abre com o Windows e pede permissão de cada vez, agora pergunta se quer desligar isso.",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "No último dia, o PC desligou-se de repente uma vez, sem dar tempo ao Windows de registar o motivo.",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "No último dia, o PC desligou-se de repente {0} vezes, sem dar tempo ao Windows de registar o motivo.",
+  "O programa não fecha mais depois de atualizar": "O programa já não fecha depois de atualizar",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "Depois de uma atualização, clicar num botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "Resolver um problema: quando a contagem é de um só dia, o texto agora sai certo."
  }
 }

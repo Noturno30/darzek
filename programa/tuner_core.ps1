@@ -12,7 +12,7 @@
 . "$PSScriptRoot\empresa.ps1"
 . "$PSScriptRoot\upgrade.ps1"
 . "$PSScriptRoot\pacotes.ps1"
-$Versao = '0.75 (beta)'
+$Versao = '0.76 (beta)'
 $PermiteGravar = $false   # so o painel em modo de teste liga; sem isso nenhuma funcao grava na placa
 $Repositorio = 'Noturno30/darzek'   # onde o botao de atualizacao procura versoes novas
 $Latin1 = [Text.Encoding]::GetEncoding(28591)   # codificacao da BIOS simulada (mock)

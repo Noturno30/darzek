@@ -2893,6 +2893,11 @@
   "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "以后更改：在“调整”中，随 Windows 启动。",
   "Parar de abrir": "不再打开",
   "Menos pedidos de permissão": "更少的权限请求",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "如果程序随 Windows 启动并且每次都请求许可，现在会询问是否关闭此功能。"
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "如果程序随 Windows 启动并且每次都请求许可，现在会询问是否关闭此功能。",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "最近一天内，电脑突然断电一次，Windows 来不及记录原因。",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "最近一天内，电脑突然断电 {0} 次，Windows 来不及记录原因。",
+  "O programa não fecha mais depois de atualizar": "更新后程序不再关闭",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "更新后，点击新功能中的按钮可能会使程序关闭，并显示\"The program stopped\"。",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "解决问题：当统计范围只有一天时，文字现在正确了。"
  }
 }

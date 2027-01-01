@@ -1,5 +1,17 @@
 [
  {
+  "versao": "0.76",
+  "data": "2027-01-01",
+  "titulo": "O programa não fecha mais depois de atualizar",
+  "corrigido": [
+   "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".",
+   "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo."
+  ],
+  "abre": [
+   "BtResolver"
+  ]
+ },
+ {
   "versao": "0.75",
   "data": "2026-12-31",
   "titulo": "Menos pedidos de permissão",

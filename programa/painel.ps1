@@ -272,8 +272,9 @@ function Mostrar-Aviso([string]$texto, [string]$tipo, [bool]$pergunta, [string]$
 }
 # $grau, e nao $icone: Mostrar-Aviso enxergaria este no lugar do $Icone do programa
 function Avisar($t, $grau = 'Information', [string]$Titulo) { $null = Mostrar-Aviso $t $(switch ($grau) { 'Error' { 'erro' } 'Stop' { 'erro' } 'Warning' { 'atencao' } default { 'info' } }) $false -Titulo $Titulo }
-function Confirmar($t, $s = 'Sim', $n = 'Não', [string]$Titulo) { Mostrar-Aviso $t 'atencao' $true $s $n -Titulo $Titulo }   # muda algo no PC
-function Perguntar($t, $s = 'Sim', $n = 'Não', [string]$Titulo) { Mostrar-Aviso $t 'pergunta' $true $s $n -Titulo $Titulo }
+# $txSim, e nunca $s: para o PowerShell $s e $S sao o mesmo nome, e com a pergunta aberta todo o programa veria o texto do botao no lugar do $S
+function Confirmar($t, $txSim = 'Sim', $txNao = 'Não', [string]$Titulo) { Mostrar-Aviso $t 'atencao' $true $txSim $txNao -Titulo $Titulo }   # muda algo no PC
+function Perguntar($t, $txSim = 'Sim', $txNao = 'Não', [string]$Titulo) { Mostrar-Aviso $t 'pergunta' $true $txSim $txNao -Titulo $Titulo }
 
 # O que for rapido roda aqui mesmo; o demorado vai por Iniciar-Fundo.
 function Executar([scriptblock]$acao) {
@@ -2503,10 +2504,11 @@ $Win.Add_ContentRendered({
         if (-not $S.Novo -and ($Novidades -or $S.Atualizou)) { Clicar $ui.BtNovidades }   # tambem para quem instalou por cima, sem o atualizador
         if (-not $Demo -and -not $Foto) {
             if ((Read-Config).avisar) { Procurar-VersaoNova }
-            # fora da versao instalada, abrir com o Windows pede permissao toda vez: pergunta uma vez, na hora em que isso acabou de incomodar
-            if ($S.Ctx -and -not $Instalado -and -not $S.Novo -and (Test-Inicio) -and -not (Read-Config).inicio_visto -and (Test-AbriuSozinho (Get-UltimoInicio))) {
-                Save-Config 'inicio_visto' $true
-                if (Perguntar "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.$(if (Test-Sozinha) { "`n`nA telinha do visor não depende disso: ela volta sozinha, sem pedir nada." })`n`nPara mudar depois: em Ajustes, Abrir junto com o Windows." 'Parar de abrir' 'Deixar como está' -Titulo 'Quer que o programa pare de abrir ao ligar o PC?') {
+            # fora da versao instalada, abrir com o Windows pede permissao toda vez: pergunta uma vez, na hora em que isso acabou de incomodar. Quem saiu das Novidades por um botao responde na proxima
+            if ($S.Ctx -and -not $Instalado -and -not $S.Novo -and -not $S.Destino -and (Test-Inicio) -and -not (Read-Config).inicio_perguntado -and (Test-AbriuSozinho (Get-UltimoInicio))) {
+                $parar = Perguntar "O Windows pediu a sua permissão agora há pouco porque este programa abre sozinho ao ligar o PC.$(if (Test-Sozinha) { "`n`nA telinha do visor não depende disso: ela volta sozinha, sem pedir nada." })`n`nPara mudar depois: em Ajustes, Abrir junto com o Windows." 'Parar de abrir' 'Deixar como está' -Titulo 'Quer que o programa pare de abrir ao ligar o PC?'
+                Save-Config 'inicio_perguntado' $true   # so depois da resposta: a 0.75 marcava antes, e quem viu o erro ficava sem a pergunta
+                if ($parar) {
                     try { Set-Inicio $false; Registrar 'O programa não abre mais junto com o Windows' } catch { Avisar "Não consegui mudar esta opção: $($_.Exception.Message)" 'Error' }
                 }
             }

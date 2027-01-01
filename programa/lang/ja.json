@@ -2893,6 +2893,11 @@
   "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "後で変更するには：設定の「Windows と一緒に起動」。",
   "Parar de abrir": "開かないようにする",
   "Menos pedidos de permissão": "許可の確認を減らしました",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "プログラムが Windows と同時に開き、毎回許可を求める場合、それを無効にするか確認するようになりました。"
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "プログラムが Windows と同時に開き、毎回許可を求める場合、それを無効にするか確認するようになりました。",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "この 1 日で、PC の電源が突然 1 回切れました。Windows は理由を記録できませんでした。",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "この 1 日で、PC の電源が突然 {0} 回切れました。Windows は理由を記録できませんでした。",
+  "O programa não fecha mais depois de atualizar": "更新後にプログラムが閉じなくなりました",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "更新後、新機能の画面のボタンを押すと、\"The program stopped\" と表示されてプログラムが閉じることがありました。",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "問題の解決：集計が 1 日だけの場合の文章を直しました。"
  }
 }

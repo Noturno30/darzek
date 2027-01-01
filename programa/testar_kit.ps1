@@ -91,6 +91,8 @@ try {
     if ($Parte -in 'tela', 'nerd', 'resolvedor', 'exe') { Write-Host "`n$script:n testes passaram." -ForegroundColor Green; return }
 
     foreach ($f in Get-ChildItem "$Kit\*.ps1") { $e = $null; $null = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e); Conferir "sintaxe $($f.Name)" (-not $e) }
+    $ap0 = [Management.Automation.Language.Parser]::ParseFile("$Kit\painel.ps1", [ref]$null, [ref]$null); $enc = @(foreach ($q0 in $ap0.FindAll({ param($no) $no -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { if (@($q0.Parameters) + @($q0.Body.ParamBlock.Parameters) | Where-Object { $_ -and $_.Name.VariablePath.UserPath -eq 'S' }) { $q0.Name } elseif ($q0.Body.Extent.Text -match '(?im)(^|[;{(])\s*\$s\s*=[^=]') { $q0.Name } })
+    Conferir "painel: nenhuma funcao encobre o estado do programa ($($enc -join ', '))" (-not $enc)
 
     # Chaves
     $db = [IO.File]::ReadAllBytes("$Kit\chaves\db.bin"); $kek = [IO.File]::ReadAllBytes("$Kit\chaves\KEK.bin")

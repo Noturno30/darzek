@@ -2893,6 +2893,11 @@
   "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "To change it later: in Settings, Open with Windows.",
   "Parar de abrir": "Stop opening",
   "Menos pedidos de permissão": "Fewer permission requests",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "If the program opens with Windows and asks for permission every time, it now asks whether you want to turn that off."
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "If the program opens with Windows and asks for permission every time, it now asks whether you want to turn that off.",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "In the last day, the PC went off suddenly once, before Windows could write down why.",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "In the last day, the PC went off suddenly {0} times, before Windows could write down why.",
+  "O programa não fecha mais depois de atualizar": "The program no longer closes after an update",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "After an update, clicking a button in What's new could close the program with the message \"The program stopped\".",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "Solve a problem: when the count covers a single day, the text is now right."
  }
 }

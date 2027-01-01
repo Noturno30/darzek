@@ -2893,6 +2893,11 @@
   "Para mudar depois: em Ajustes, Abrir junto com o Windows.": "Später ändern: unter Anpassungen, Mit Windows starten.",
   "Parar de abrir": "Nicht mehr öffnen",
   "Menos pedidos de permissão": "Weniger Erlaubnisabfragen",
-  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Wenn das Programm mit Windows startet und jedes Mal um Erlaubnis bittet, fragt es jetzt, ob Sie das abschalten möchten."
+  "Se o programa abre junto com o Windows e pede permissão a cada vez, ele agora pergunta se você quer desligar isso.": "Wenn das Programm mit Windows startet und jedes Mal um Erlaubnis bittet, fragt es jetzt, ob Sie das abschalten möchten.",
+  "No último dia, o PC apagou de repente uma vez, sem dar tempo de o Windows anotar o motivo.": "Am letzten Tag ging der PC einmal plötzlich aus, ohne dass Windows den Grund notieren konnte.",
+  "No último dia, o PC apagou de repente {0} vezes, sem dar tempo de o Windows anotar o motivo.": "Am letzten Tag ging der PC {0} Mal plötzlich aus, ohne dass Windows den Grund notieren konnte.",
+  "O programa não fecha mais depois de atualizar": "Das Programm schließt sich nach dem Aktualisieren nicht mehr",
+  "Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem \"O programa parou\".": "Nach einer Aktualisierung konnte ein Klick auf eine Schaltfläche in den Neuigkeiten das Programm mit der Meldung \"The program stopped\" schließen.",
+  "Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.": "Problem lösen: Wenn nur ein Tag gezählt wird, stimmt der Text jetzt."
  }
 }

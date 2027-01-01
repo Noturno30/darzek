@@ -2,6 +2,15 @@
 
 Generated from `programa/novidades.json`, the same text the program shows. In Portuguese. Up to 0.66, the program was called BIOS 1-Click Tuner; those versions were test builds and were not published here.
 
+## 0.76 (2027-01-01)
+
+**O programa não fecha mais depois de atualizar**
+
+### Corrigido
+
+- Depois de uma atualização, clicar em um botão das Novidades podia fechar o programa com a mensagem "O programa parou".
+- Resolver um problema: quando a contagem é de um dia só, o texto agora sai certo.
+
 ## 0.75 (2026-12-31)
 
 **Menos pedidos de permissão**
